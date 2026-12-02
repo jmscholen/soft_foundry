@@ -180,12 +180,15 @@ module SoftFoundry
     # old was left by an interrupted call and is refreshed.
     BASELINE_MAX_AGE = 1800
 
-    def record_baseline!(now: Time.now)
+    # `mode` is the mode in effect before the call. The post-call check
+    # acts on it, not on the mode afterwards: a maintainer's off stands,
+    # and a command that turns the guard off during the call is undone.
+    def record_baseline!(mode: nil, now: Time.now)
       path = File.join(@root, BASELINE)
       return false if File.file?(path) && !File.symlink?(path) && now - File.mtime(path) < BASELINE_MAX_AGE
       FileUtils.mkdir_p(File.dirname(path))
       File.delete(path) if File.symlink?(path)
-      File.write(path, YAML.dump("version" => 1, "files" => own_contents))
+      File.write(path, YAML.dump({ "version" => 1, "mode" => mode, "files" => own_contents }.compact))
       true
     rescue SystemCallError
       false
@@ -193,7 +196,13 @@ module SoftFoundry
 
     def check_after!(now: Time.now)
       path = File.join(@root, BASELINE)
-      baseline = File.file?(path) ? (YAML.safe_load(SoftFoundry.read_text(path)) || {})["files"] : nil
+      recorded = File.file?(path) ? (YAML.safe_load(SoftFoundry.read_text(path)) || {}) : {}
+      # Off before the call: the guard acts on nothing, the restore included.
+      if recorded["mode"] == "off"
+        File.delete(path)
+        return After.new(restored: [], missing_baseline: false)
+      end
+      baseline = recorded["files"]
       missing = !baseline.is_a?(Hash)
       if missing
         committed = @git.repository? ? @git.blob("HEAD", POLICY) : nil
@@ -218,7 +227,7 @@ module SoftFoundry
         restored << rel
       end
       File.delete(path) if File.file?(path) || File.symlink?(path)
-      unless restored.empty? && !missing
+      unless restored.empty?
         log_line("#{now.utc.iso8601} tamper restored=#{restored.join(',')}#{missing ? ' (no baseline; committed policy used)' : ''}")
       end
       After.new(restored: restored, missing_baseline: missing)

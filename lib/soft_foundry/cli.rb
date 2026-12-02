@@ -1491,16 +1491,30 @@ module SoftFoundry
     # stderr and allowed. Every violation is appended to the guard log.
     def guard
       after = flag("--after")
+      # The hook runs in the shell's current directory; the repository is
+      # its top level, wherever the shell has moved to.
+      top = Git.new(@root).toplevel
+      if top && File.expand_path(top) != @root
+        @root = File.expand_path(top)
+        @plane = nil
+        @git = nil
+      end
       # The post-call check restores first and reads the mode afterwards,
       # since the change it undoes may be to the mode itself.
       return guard_after(Guard.new(@root, plane: plane, git: git)) if after
       mode, = Guard.mode(@root)
-      return 0 if mode == "off"
       guard = Guard.new(@root, plane: plane, git: git)
       payload = begin
         JSON.parse(@input.read.to_s)
       rescue JSON::ParserError
         nil
+      end
+      if mode == "off"
+        # Say nothing and decide nothing, but record the state before a
+        # shell command with the mode, so the post-call check knows the
+        # guard was off before the command rather than switched off by it.
+        guard.record_baseline!(mode: mode) if payload.is_a?(Hash) && Guard::SHELL_TOOLS.include?(payload["tool_name"].to_s)
+        return 0
       end
       unless payload.is_a?(Hash) && payload["tool_name"]
         @err.puts "#{mode == 'block' ? '✗ fail' : '! warn'} guard: could not read the tool call from stdin#{mode == 'block' ? '; refusing it' : ''}"
@@ -1510,7 +1524,7 @@ module SoftFoundry
       input = payload["tool_input"].is_a?(Hash) ? payload["tool_input"] : {}
       # Only a shell call has a post-call check, so only a shell call
       # records the baseline that check restores to.
-      guard.record_baseline! if Guard::SHELL_TOOLS.include?(tool)
+      guard.record_baseline!(mode: mode) if Guard::SHELL_TOOLS.include?(tool)
       decision = begin
         guard.decide(tool, input)
       rescue StandardError => e
