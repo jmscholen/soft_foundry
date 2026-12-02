@@ -10,7 +10,7 @@ type: fix
 risk: medium
 track: light
 status: in_progress
-current_phase: review
+current_phase: remediate
 created_at: 2026-12-02 01:52:31.000000000 Z
 scope: []
 surfaces:
@@ -71,6 +71,27 @@ phase_reopenings:
       commit_sha: b899124a6eea21859b854323ccdb134a0f8f8230
       completed_at: '2026-12-02T02:58:30Z'
       session_id: eb30602f-a327-4333-89ef-b9c09fdeae45
+- at: '2026-12-02T03:29:01Z'
+  phase: remediate
+  reset:
+  - verify
+  - remediate
+  from_commit: 766f10c2627244a5dabbccc9a2d1ae13d391716a
+  reason: 'Verification CHECK-009 (VER-005): a per-call baseline recorded while another
+    call''s tamper is in progress restores the tampered state; fails open'
+  source: manual
+  previous:
+    verify:
+      status: complete
+      commit_sha: aa9ec3d2ef505bd1259d1772defddb1e1aaffa6a
+      completed_at: '2026-12-02T03:26:40Z'
+      session_id: 16c803c4-9667-4fc4-bd5c-1a758d5db41a
+    remediate:
+      status: complete
+      commit_sha: af8c39a9fcc2e99ec7c86fd4ed2f8db61f1ca858
+      completed_at: '2026-12-02T03:03:24Z'
+      session_id:
+      sealed: true
 skipped_phases: []
 run_phases:
 - attack

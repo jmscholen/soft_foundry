@@ -1,31 +1,15 @@
 ---
 phase: 06-verification
 skill: verification
-status: complete
-commit_sha: aa9ec3d2ef505bd1259d1772defddb1e1aaffa6a
-started_at: '2026-12-02T03:03:31Z'
-completed_at: '2026-12-02T03:26:40Z'
+status: pending
+commit_sha:
+started_at:
+completed_at:
 resolved_model:
   profile: reasoning_high
   provider: anthropic
   model: claude-fable-5-1
-outputs:
-- results.md
-- tests.yml
-- evidence/manifest.yml
-- evidence/full-suite.log
-- evidence/guard-off-mode-test.log
-- evidence/red-commit-run.log
-- evidence/guard-existing-tests.log
-- evidence/check.log
-- evidence/eval.log
-- evidence/ci.log
-- evidence/live-hook-check.rb
-- evidence/live-hook-check.log
-- evidence/overlap-compare.rb
-- evidence/overlap-compare.log
-- evidence/syntax-check.log
-- evidence/stray-subdir-write.log
+outputs: []
 blocking: []
 findings:
 - id: VER-005
@@ -114,14 +98,6 @@ next: quality
 notes: |-
   Second verification, in a fresh session started by soft-foundry phase run verify after phase reopen reset the first (085de48). Size full_at_verify; the full suite (991 runs, 7362 assertions, 0 failures, 1071 s) is recorded under full_suite in tests.yml for tree 41f2cc0. RED 952dfff (REM-001) confirmed against git and by running the test file on its tree (4 of 11 fail there). Two checks fail and are named above: CHECK-008/CHECK-009 (VER-005, in the change's diff) and CHECK-012 (VER-008, the installed hook wrapper and a pre-change gem on this machine, outside the diff). No code or test was changed by this phase. Guard limitations recorded: Bash commands naming docs, .ai/policies/*, or .soft-foundry were refused by the runtime guard and rewritten to use the file reader or to omit the path; Bash, checked against deny sets only, was used to extract git archives of 952dfff and 085de48 into the session scratchpad and run the tests and the overlap comparison there, which read repository history and wrote only temporary directories. The scratchpad is outside the repository, so the live-check and comparison scripts live under evidence/. SOFT_FOUNDRY_PHASE was present in the environment throughout; the test helper clears it, the live check cleared it per subprocess, and check, eval and ci passed with it set. The stray .ai/ and .soft-foundry/ directories the installed hook wrote inside this phase directory (VER-008) were read, recorded in evidence/stray-subdir-write.log, and removed so the seal does not commit them.
   reopened 2026-12-02T03:01:15Z (manual): evidence files kept for reference; rerun this phase (Review REV-GOM-001 (blocking) and REV-GOM-002: one shared baseline is trusted by a call that did not write it)
+  reopened 2026-12-02T03:29:01Z (manual): evidence files kept for reference; rerun this phase (Verification CHECK-009 (VER-005): a per-call baseline recorded while another call's tamper is in progress restores the tampered state; fails open)
 executed_by:
-  runner: soft-foundry phase run
-  shell: claude
-  fresh_context: true
-  started_at: '2026-12-02T03:03:31Z'
-  finished_at: '2026-12-02T03:28:17Z'
-  exit_status: 0
-  previous_phase: verify
-  session_id: 16c803c4-9667-4fc4-bd5c-1a758d5db41a
-  cwd: "/home/user/soft_foundry"
 branch_resolved: true
