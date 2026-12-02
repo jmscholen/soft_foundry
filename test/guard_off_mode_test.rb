@@ -218,6 +218,16 @@ class GuardOffModeTest < Minitest::Test
     end
   end
 
+  # The maintainer's own hook commands clear per-call baselines too.
+  def test_hooks_install_clears_per_call_baselines
+    with_fixture_repo do |dir|
+      hook(dir, [], bash("toolu_A"))
+      refute_empty Dir.glob(File.join(dir, ".soft-foundry/guard-baselines/*"))
+      assert_equal 0, cli(dir, "hooks", "install", "--claude").first
+      assert_empty Dir.glob(File.join(dir, ".soft-foundry/guard-baselines/*"))
+    end
+  end
+
   # REV-GOM-003: a baseline written by an earlier version has no mode and is
   # restored against.
   def test_a_legacy_baseline_without_a_mode_is_restored_against
