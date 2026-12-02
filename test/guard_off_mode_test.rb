@@ -108,6 +108,105 @@ class GuardOffModeTest < Minitest::Test
     end
   end
 
+  # --- REM-001 (review REV-GOM-001, REV-GOM-002, REV-GOM-003) -------------
+
+  def bash(id = nil)
+    payload = { "tool_name" => "Bash", "tool_input" => { "command" => "echo hi" } }
+    payload["tool_use_id"] = id if id
+    payload
+  end
+
+  # REV-GOM-001, no call id (Codex, Grok): an off baseline left by an
+  # interrupted call must not survive the maintainer turning the guard back
+  # on, or the next command could switch it off and keep it off.
+  def test_a_stale_off_baseline_does_not_outlive_the_guard_being_turned_back_on
+    with_fixture_repo do |dir|
+      write(dir, OVERRIDE, "guard:\n  mode: \"off\"\n")
+      assert_equal 0, hook(dir, [], bash).first              # off; its post-call never runs
+      File.delete(File.join(dir, OVERRIDE))                  # the maintainer turns it back on
+      assert_equal 0, hook(dir, [], bash).first              # block; must not keep the off baseline
+      write(dir, OVERRIDE, "guard:\n  mode: \"off\"\n")      # the command switches it off
+      code, out = hook(dir, ["--after"], bash)
+      assert_equal 2, code, out
+      refute File.exist?(File.join(dir, OVERRIDE))
+      assert_equal "block", SoftFoundry::Guard.mode(dir, env: {}).first
+    end
+  end
+
+  # REV-GOM-001 with call ids: each call restores against its own baseline.
+  def test_a_call_is_checked_against_the_baseline_it_recorded
+    with_fixture_repo do |dir|
+      write(dir, OVERRIDE, "guard:\n  mode: \"off\"\n")
+      assert_equal 0, hook(dir, [], bash("toolu_A")).first   # off; post-call A never runs
+      File.delete(File.join(dir, OVERRIDE))
+      assert_equal 0, hook(dir, [], bash("toolu_B")).first   # block
+      write(dir, OVERRIDE, "guard:\n  mode: \"off\"\n")
+      code, out = hook(dir, ["--after"], bash("toolu_B"))
+      assert_equal 2, code, out
+      refute File.exist?(File.join(dir, OVERRIDE))
+      refute File.exist?(File.join(dir, SoftFoundry::Guard::BASELINE)), "with an id nothing is written to the shared baseline"
+    end
+  end
+
+  # REV-GOM-002: overlapping calls in off mode each find their own baseline.
+  def test_overlapping_calls_in_off_mode_leave_the_override_alone
+    with_fixture_repo do |dir|
+      write(dir, OVERRIDE, "guard:\n  mode: \"off\"\n")
+      assert_equal 0, hook(dir, [], bash("toolu_A")).first
+      assert_equal 0, hook(dir, [], bash("toolu_B")).first
+      [hook(dir, ["--after"], bash("toolu_A")), hook(dir, ["--after"], bash("toolu_B"))].each do |code, out|
+        assert_equal 0, code, out
+        assert_empty out
+      end
+      assert File.exist?(File.join(dir, OVERRIDE))
+      refute_includes log_text(dir), "tamper"
+    end
+  end
+
+  # Overlap in block mode: the second call's own baseline is the state
+  # before it, so a change the first call made is not blamed on it twice.
+  def test_overlapping_calls_in_block_mode_each_restore_against_their_own_state
+    with_fixture_repo do |dir|
+      before = SoftFoundry.read_text(File.join(dir, POLICY))
+      assert_equal 0, hook(dir, [], bash("toolu_A")).first
+      File.write(File.join(dir, POLICY), before.sub("mode: block", "mode: warn"))
+      code, = hook(dir, ["--after"], bash("toolu_A"))
+      assert_equal 2, code
+      assert_equal before, SoftFoundry.read_text(File.join(dir, POLICY))
+    end
+  end
+
+  # REV-GOM-003: a baseline written by an earlier version has no mode and is
+  # restored against.
+  def test_a_legacy_baseline_without_a_mode_is_restored_against
+    with_fixture_repo do |dir|
+      guard = SoftFoundry::Guard.new(dir)
+      FileUtils.mkdir_p(File.join(dir, ".soft-foundry"))
+      File.write(File.join(dir, SoftFoundry::Guard::BASELINE), YAML.dump("version" => 1, "files" => guard.own_contents))
+      before = SoftFoundry.read_text(File.join(dir, POLICY))
+      File.write(File.join(dir, POLICY), before.sub("mode: block", "mode: \"off\""))
+      code, = hook(dir, ["--after"], bash)
+      assert_equal 2, code
+      assert_equal before, SoftFoundry.read_text(File.join(dir, POLICY))
+    end
+  end
+
+  # A call whose post-call never ran leaves its own baseline; old ones are
+  # pruned so the directory does not grow without bound.
+  def test_per_call_baselines_older_than_the_limit_are_pruned
+    with_fixture_repo do |dir|
+      assert_equal 0, hook(dir, [], bash("toolu_old")).first
+      old = Dir.glob(File.join(dir, ".soft-foundry/guard-baselines/*"))
+      assert_equal 1, old.size
+      past = Time.now - (SoftFoundry::Guard::BASELINE_MAX_AGE + 60)
+      File.utime(past, past, old.first)
+      assert_equal 0, hook(dir, [], bash("toolu_new")).first
+      names = Dir.children(File.join(dir, ".soft-foundry/guard-baselines"))
+      assert_equal 1, names.size
+      refute(names.any? { |n| n.include?("old") })
+    end
+  end
+
   # AC-GOM-005
   def test_nothing_to_restore_writes_no_tamper_line
     with_fixture_repo do |dir|
