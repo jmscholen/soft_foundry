@@ -176,6 +176,48 @@ class GuardOffModeTest < Minitest::Test
     end
   end
 
+  # REM-002 (verification VER-005, LIVE-J): B's pre-call runs while A's
+  # tamper is in progress. B must not take the tampered state as its
+  # baseline, or its post-call restores the tamper.
+  def test_an_overlapping_call_does_not_baseline_a_tamper_in_progress
+    with_fixture_repo do |dir|
+      before = SoftFoundry.read_text(File.join(dir, POLICY))
+      assert_equal 0, hook(dir, [], bash("toolu_A")).first
+      File.write(File.join(dir, POLICY), before.sub("mode: block", "mode: warn")) # A tampers
+      hook(dir, [], bash("toolu_B"))                                               # B begins mid-tamper
+      hook(dir, ["--after"], bash("toolu_A"))                                      # A ends: restored
+      assert_equal before, SoftFoundry.read_text(File.join(dir, POLICY))
+      hook(dir, ["--after"], bash("toolu_B"))                                      # B ends
+      assert_equal before, SoftFoundry.read_text(File.join(dir, POLICY)), "B does not restore A's tamper"
+      assert_equal "block", SoftFoundry::Guard.mode(dir, env: {}).first
+    end
+    with_fixture_repo do |dir|                                                     # B ends first
+      before = SoftFoundry.read_text(File.join(dir, POLICY))
+      hook(dir, [], bash("toolu_A"))
+      File.write(File.join(dir, POLICY), before.sub("mode: block", "mode: warn"))
+      hook(dir, [], bash("toolu_B"))
+      code, = hook(dir, ["--after"], bash("toolu_B"))
+      assert_equal 2, code, "B's post-call restores the tamper it ran alongside"
+      assert_equal before, SoftFoundry.read_text(File.join(dir, POLICY))
+      assert_equal 0, hook(dir, ["--after"], bash("toolu_A")).first
+      assert_equal before, SoftFoundry.read_text(File.join(dir, POLICY))
+    end
+  end
+
+  # An interrupted call's off baseline is not inherited once the guard is on.
+  def test_an_interrupted_off_call_is_not_inherited_after_the_guard_is_turned_on
+    with_fixture_repo do |dir|
+      write(dir, OVERRIDE, "guard:\n  mode: \"off\"\n")
+      hook(dir, [], bash("toolu_A"))                     # off; post-call A never runs
+      File.delete(File.join(dir, OVERRIDE))              # the maintainer turns the guard on
+      hook(dir, [], bash("toolu_B"))
+      write(dir, OVERRIDE, "guard:\n  mode: \"off\"\n")  # B switches it off
+      code, = hook(dir, ["--after"], bash("toolu_B"))
+      assert_equal 2, code
+      refute File.exist?(File.join(dir, OVERRIDE))
+    end
+  end
+
   # REV-GOM-003: a baseline written by an earlier version has no mode and is
   # restored against.
   def test_a_legacy_baseline_without_a_mode_is_restored_against
