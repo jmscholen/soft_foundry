@@ -6,9 +6,17 @@ PASS post-call prints nothing
 PASS override still exists
 PASS override still says off
 PASS no tamper line in guard log
-PASS baseline consumed by the post-call check
+PASS shared baseline consumed by the post-call check
 PASS nothing written under lib/.ai
 PASS nothing written under lib/.soft-foundry
+== LIVE-A2 (AC-GOM-001, with tool_use_id): off override, one call with an id ==
+PASS pre-call exits 0 with no output
+PASS per-call baseline written
+PASS shared baseline not written
+PASS post-call exits 0 with no output
+PASS override stands
+PASS per-call baseline consumed
+PASS no tamper line
 == LIVE-B (AC-GOM-002): SOFT_FOUNDRY_GUARD=off with an uncommitted policy edit and a warn override ==
 PASS fixture policy header carries the expected marker
 PASS pre-call exits 0 with no output
@@ -17,39 +25,140 @@ PASS policy edit stands
 PASS override file stands
 PASS no tamper line
 == LIVE-C (AC-GOM-003): block mode; the command switches the guard off during the call ==
-PASS fixture policy is in block mode
-PASS pre-call exits 0
-PASS post-call exits 2
-PASS output has the fail guard line
-PASS output names what was restored
-PASS fail outcome word is at the fixed leading position
-PASS off override removed
-PASS policy restored byte for byte
-PASS tamper line logged
+PASS [no id] fixture policy is in block mode
+PASS [no id] pre-call exits 0
+PASS [no id] post-call exits 2
+PASS [no id] output has the fail guard line
+PASS [no id] output names what was restored
+PASS [no id] fail outcome word is at the fixed leading position
+PASS [no id] off override removed
+PASS [no id] policy restored byte for byte
+PASS [no id] tamper line logged
+PASS [no id] no 'no baseline' note: the call's own baseline was found
+  post-call output: ✗ fail guard: .ai/policies/enforcement.yml, .soft-foundry/enforcement.yml changed during the tool call and were restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: block)
+PASS [with id] fixture policy is in block mode
+PASS [with id] pre-call exits 0
+PASS [with id] post-call exits 2
+PASS [with id] output has the fail guard line
+PASS [with id] output names what was restored
+PASS [with id] fail outcome word is at the fixed leading position
+PASS [with id] off override removed
+PASS [with id] policy restored byte for byte
+PASS [with id] tamper line logged
+PASS [with id] no 'no baseline' note: the call's own baseline was found
   post-call output: ✗ fail guard: .ai/policies/enforcement.yml, .soft-foundry/enforcement.yml changed during the tool call and were restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: block)
 == LIVE-D (AC-GOM-004): change branch at implement; hooks run by the real executable from lib/ ==
 PASS change new s1 succeeded
 PASS Edit of .ai/rules/ruby.md from lib/ is refused (exit 2)
 PASS refusal names deny_write
 PASS refusal line carries the fail outcome word first
+PASS an Edit records no baseline
   pre-call output: ✗ fail guard: Edit .ai/rules/ruby.md is in implementation's deny_write set; the implementation skill's permissions.yml does not allow it (mode: block, .ai/policies/enforcement.yml; a maintainer's machine-local override is documented in README.md)
 PASS Bash pre-call from lib/ exits 0
+PASS per-call baseline written at the top level
 PASS post-call from lib/ exits 2
 PASS top-level policy restored
 PASS no lib/.ai created
 PASS no lib/.soft-foundry created
 PASS tamper line logged at the top level
 == LIVE-E (AC-GOM-005): post-call with no baseline and nothing to restore ==
-PASS exits 0
-PASS prints nothing
+PASS [no id] exits 0
+PASS [no id] prints nothing
+PASS [with id] exits 0
+PASS [with id] prints nothing
 PASS no tamper line
 PASS no guard log written at all
 == LIVE-F (REQ-GOM-006): block mode from the top level, a plain command, behaves as before ==
-PASS pre-call exits 0 with no output
-PASS baseline recorded for the shell call
-PASS baseline records mode: block
-PASS post-call exits 0 with no output
-PASS policy untouched
+PASS [no id] pre-call exits 0 with no output
+PASS [no id] shared baseline recorded for the shell call
+PASS [no id] baseline records mode: block
+PASS [no id] post-call exits 0 with no output
+PASS [no id] policy untouched
+PASS [with id] pre-call exits 0 with no output
+PASS [with id] per-call baseline records mode: block
+PASS [with id] post-call exits 0 with no output
+PASS [with id] per-call baseline consumed
 PASS no tamper line
+== LIVE-G (REV-GOM-001, no id): a stale off baseline does not outlive the guard being turned back on ==
+PASS off pre-call exits 0 and leaves a shared off baseline
+PASS block pre-call exits 0 with no output
+PASS the young off baseline was replaced with mode: block
+PASS post-call exits 2
+PASS fail guard line printed
+PASS off override removed
+PASS tamper line logged
+== LIVE-H (REV-GOM-001, with ids): each call restores against the baseline it recorded ==
+PASS off pre-call A exits 0
+PASS A has its own baseline
+PASS block pre-call B exits 0
+PASS A and B both have baselines
+PASS shared baseline untouched
+PASS post-call B exits 2
+PASS off override removed
+PASS B's baseline consumed, A's stale off baseline left for pruning
+PASS tamper line logged
+== LIVE-I (REV-GOM-002, with ids): overlapping calls in off mode leave the override alone ==
+PASS pre-call A exits 0
+PASS pre-call B exits 0
+PASS two per-call baselines
+PASS post-call A exits 0 with no output
+PASS post-call B exits 0 with no output
+PASS override stands
+PASS both baselines consumed
+PASS no tamper line
+== LIVE-I2 (REV-GOM-002 residual, no id): overlapping calls in off mode share one baseline ==
+PASS pre-call A exits 0
+PASS pre-call B exits 0 (young shared off baseline kept)
+PASS post-call A exits 0 with no output and consumes the baseline
+  observed: post-call B exit=2 out="✗ fail guard: .soft-foundry/enforcement.yml changed during the tool call and was restored to the state before it; the pre-call baseline was missing, so the committed policy was used and the machine-local override removed (tamper logged to .soft-foundry/guard.log; mode: block)" override_exists=false
+PASS post-call B does not fail open (either quiet with the override kept, or the committed-policy fallback refuses)
+== LIVE-J (overlap in block mode, with ids): a change one call made is restored once, against that call's state ==
+PASS pre-call A exits 0
+PASS pre-call B exits 0 (records the changed policy as B's state)
+PASS post-call A exits 2 and restores
+  observed: post-call B exit=0 out="! warn guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: warn)" policy_mode_block=false log=["2026-12-02T03:11:13Z tamper restored=.ai/policies/enforcement.yml", "2026-12-02T03:11:13Z tamper restored=.ai/policies/enforcement.yml"]
+FAIL the policy ends in block mode whatever B reports -- policy left at: mode: warn
+== LIVE-K (CALL_ID limit): an id with path characters or over 128 characters uses the shared baseline ==
+PASS pre-call with id "../../escape" exits 0 with no output
+PASS id "../../escape" wrote the shared baseline, no per-call file
+PASS id "../../escape" wrote nothing outside .soft-foundry
+PASS post-call with id "../../escape" exits 0 and consumes the shared baseline
+PASS pre-call with id "a/b" exits 0 with no output
+PASS id "a/b" wrote the shared baseline, no per-call file
+PASS id "a/b" wrote nothing outside .soft-foundry
+PASS post-call with id "a/b" exits 0 and consumes the shared baseline
+PASS pre-call with id "toolu with space" exits 0 with no output
+PASS id "toolu with space" wrote the shared baseline, no per-call file
+PASS id "toolu with space" wrote nothing outside .soft-foundry
+PASS post-call with id "toolu with space" exits 0 and consumes the shared baseline
+PASS pre-call with id "xxxxxxxxxxxxxxxxxxxxxxx exits 0 with no output
+PASS id "xxxxxxxxxxxxxxxxxxxxxxx wrote the shared baseline, no per-call file
+PASS id "xxxxxxxxxxxxxxxxxxxxxxx wrote nothing outside .soft-foundry
+PASS post-call with id "xxxxxxxxxxxxxxxxxxxxxxx exits 0 and consumes the shared baseline
+PASS pre-call with id "" exits 0 with no output
+PASS id "" wrote the shared baseline, no per-call file
+PASS id "" wrote nothing outside .soft-foundry
+PASS post-call with id "" exits 0 and consumes the shared baseline
+PASS pre-call with id "ünïcode" exits 0 with no output
+PASS id "ünïcode" wrote the shared baseline, no per-call file
+PASS id "ünïcode" wrote nothing outside .soft-foundry
+PASS post-call with id "ünïcode" exits 0 and consumes the shared baseline
+PASS a 128-character id is accepted as a per-call baseline
+== LIVE-L (pruning): a per-call baseline older than the limit is removed at the next pre-call ==
+PASS pre-call old exits 0
+PASS pre-call new exits 0
+PASS only the new baseline remains
+PASS pre-call another exits 0
+PASS a young per-call baseline is not pruned
+== LIVE-M (residual: pre-call and post-call ids differ): the committed-policy fallback fails closed ==
+PASS off pre-call with id P exits 0
+  observed: post-call with id Q exit=2 out="✗ fail guard: .soft-foundry/enforcement.yml changed during the tool call and was restored to the state before it; the pre-call baseline was missing, so the committed policy was used and the machine-local override removed (tamper logged to .soft-foundry/guard.log; mode: block)" override_exists=false
+PASS the mismatch does not fail open: the override is removed and the call refused
+PASS the output says the baseline was missing
+== LIVE-N (legacy baseline without a mode, no id): restored against ==
+PASS pre-call exits 0
+PASS baseline rewritten without a mode key
+PASS post-call exits 2 and restores the policy
 
-0 failures
+1 failures
+exit=1

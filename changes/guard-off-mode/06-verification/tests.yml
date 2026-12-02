@@ -1,16 +1,20 @@
-commit_sha: 085de48f2392c66e972aba390b17d40aaaa40ff9
-# `soft-foundry change size --phase verify` at 085de48: full_at_verify,
+commit_sha: aa9ec3d2ef505bd1259d1772defddb1e1aaffa6a
+# `soft-foundry change size --phase verify` at aa9ec3d: full_at_verify,
 # whole repository, no scope declared.
 size: full_at_verify
-# The suite run on this tree (git rev-parse 085de48^{tree}). A record, not a
+# The suite run on this tree (git rev-parse aa9ec3d^{tree}). A record, not a
 # result the gate re-derives: the log is evidence/full-suite.log.
 full_suite:
-  tree: d3299c8b83945aeb6015c3903974aac65c3e46e9
+  tree: 41f2cc014279ace550ac8252215d1410045fe1d1
   command: bundle exec rake test
   outcome: passed
 # The change touches no path the repository profile lists under
 # access_control (.ai/repository.yml has no such block), so no check carries
 # a protection field.
+#
+# Second verification of this change, after remediation REM-001 (review
+# REV-GOM-001, REV-GOM-002, REV-GOM-003). The first verification at 085de48
+# was reset by `phase reopen`; its evidence files were replaced by this run's.
 checks:
   - id: CHECK-001
     kind: tests
@@ -18,69 +22,83 @@ checks:
     result: pass
     evidence: evidence/guard-off-mode-test.log
     criteria: [AC-GOM-001, AC-GOM-002, AC-GOM-003, AC-GOM-004, AC-GOM-005]
-    red_commit: 254da63c8ba695f9a7476bb0a28cfd14058d7a76
+    red_commit: 952dfff409fd62bb4d24d7be1292c9ad2cb333fb
     test_path: test/guard_off_mode_test.rb
-    notes: 5 runs, 39 assertions, 0 failures, 0 errors, 0 skips. One test per criterion AC-GOM-001..005, in-process through SoftFoundry::CLI. The RED commit was confirmed to hold the file (git ls-tree) and its parent not to; the file was run against the RED tree (CHECK-002).
+    notes: "11 runs, 70 assertions, 0 failures, 0 errors, 0 skips, in-process through SoftFoundry::CLI. The first five tests are one per criterion AC-GOM-001..005 (RED 254da63, GREEN faec703, confirmed by the first verification); the six REM-001 tests cover REV-GOM-001 (stale off baseline, with and without a call id), REV-GOM-002 (overlap in off mode with ids), overlap in block mode (call A only), a legacy baseline without a mode, and pruning. red_commit is the remediation's RED 952dfff: git ls-tree shows it holds the file (blob 55bb75c), its parent 2c82061 holds the earlier version (blob cd7d02d), it is an ancestor of aa9ec3d, and lib/soft_foundry/cli.rb and lib/soft_foundry/guard.rb change after it at GREEN af8c39a. The file was run against the RED tree (CHECK-002)."
   - id: CHECK-002
     kind: custom
-    command: git archive 254da63 extracted to a scratch directory; bundle exec ruby -Ilib -Itest test/guard_off_mode_test.rb --seed 1 there
+    command: git archive 952dfff extracted to a scratch directory; BUNDLE_GEMFILE=<repo>/Gemfile bundle exec ruby -Ilib -Itest test/guard_off_mode_test.rb --seed 1 there
     result: pass
     evidence: evidence/red-commit-run.log
     criteria: []
-    notes: "Confirms the RED claim: at 254da63 the file runs 5 tests with 4 failures (AC-GOM-001, 002, 004, 005) and 0 errors; the AC-GOM-003 test already passed there, as the implementation log says. Pass here means the RED shape holds, not that the tests passed at RED."
+    notes: "Confirms the RED claim: at 952dfff the file runs 11 tests with 4 failures and 0 errors (test_a_stale_off_baseline_does_not_outlive_the_guard_being_turned_back_on, test_a_call_is_checked_against_the_baseline_it_recorded, test_overlapping_calls_in_off_mode_leave_the_override_alone, test_per_call_baselines_older_than_the_limit_are_pruned); the five first-round tests and the block-mode overlap and legacy-baseline tests already passed there. Pass here means the RED shape holds, not that the tests passed at RED."
   - id: CHECK-003
     kind: tests
     command: bundle exec rake test
     result: pass
     evidence: evidence/full-suite.log
     criteria: [AC-GOM-007]
-    notes: 985 runs, 7331 assertions, 0 failures, 0 errors, 0 skips, 988 s, on tree d3299c8 (exit 0). Includes the new file and the existing guard tests.
+    notes: "991 runs, 7362 assertions, 0 failures, 0 errors, 0 skips, 1071 s, on tree 41f2cc0 (exit 0), started 03:04:56Z and finished 03:22:48Z. Includes the new file and the existing guard tests. Ran in the background while the other checks ran."
   - id: CHECK-004
     kind: tests
     command: bundle exec ruby -Ilib -Itest -e 'require "./test/guard_test.rb"; require "./test/guard_session_marker_test.rb"' -- --seed 1
     result: pass
     evidence: evidence/guard-existing-tests.log
     criteria: [AC-GOM-007]
-    notes: 27 runs, 167 assertions, 0 failures. The existing guard tests for block and warn mode; git diff 4edab01..085de48 shows neither file changed in this change (last touched at 7342f98).
+    notes: "27 runs, 167 assertions, 0 failures, 0 errors, 0 skips. The existing guard tests for block and warn mode; git diff 4edab01..aa9ec3d shows neither file changed in this change."
   - id: CHECK-005
     kind: static_analysis
     command: bundle exec ruby -Ilib exe/soft-foundry check
     result: pass
     evidence: evidence/check.log
     criteria: [AC-GOM-007]
-    notes: "17 phases, 18 skills, no errors."
+    notes: "17 phases, 18 skills, no errors (exit 0)."
   - id: CHECK-006
     kind: custom
     command: bundle exec ruby -Ilib exe/soft-foundry eval
     result: pass
     evidence: evidence/eval.log
     criteria: [AC-GOM-007]
-    notes: 35 passed, 0 failed, 0 errors, 1 skipped (the deterministic harness evals; live cases run only on request). The cases themselves were not read; only the command's output is recorded.
+    notes: "35 passed, 0 failed, 0 errors, 1 skipped (the deterministic harness evals; live cases run only on request), exit 0. The cases themselves were not read; only the command's output is recorded."
   - id: CHECK-007
     kind: custom
     command: bundle exec ruby -Ilib exe/soft-foundry ci
     result: pass
     evidence: evidence/ci.log
     criteria: [AC-GOM-007]
-    notes: "ci passed: control-plane lint, the harness evals, and every open record's gates, this record's verification shown in_progress at the time."
+    notes: "ci passed (exit 0): control-plane lint, the harness evals, and every open record's gates, this record's verification shown in_progress at the time."
   - id: CHECK-008
     kind: custom
     command: ruby changes/guard-off-mode/06-verification/evidence/live-hook-check.rb /home/user/soft_foundry
-    result: pass
+    result: fail
     evidence: evidence/live-hook-check.log
     criteria: [AC-GOM-001, AC-GOM-002, AC-GOM-003, AC-GOM-004, AC-GOM-005]
-    notes: "Out-of-process complement to CHECK-001: the real exe/soft-foundry guard executable as a subprocess (as the installed hook runs it), in fresh fixture repositories, from the top level and from lib/, with SOFT_FOUNDRY_GUARD and SOFT_FOUNDRY_PHASE cleared. 48 observations, 0 failures: off override and SOFT_FOUNDRY_GUARD=off hold through both hooks; a command that switches the guard off is restored with exit 2, the fail guard line and a tamper line; from lib/ the Edit of .ai/rules/ruby.md is refused and the top-level policy restored with nothing created under lib/; no baseline gives exit 0, no output, no log; block mode from the top level records mode: block in the baseline and behaves as before."
+    notes: "Out-of-process complement to CHECK-001: the real exe/soft-foundry guard as a subprocess (as the installed hook runs it), in fresh fixture repositories, from the top level and from lib/, with and without a tool_use_id, with SOFT_FOUNDRY_GUARD and SOFT_FOUNDRY_PHASE cleared. 139 observations: 138 PASS, 1 FAIL. Every observation for AC-GOM-001..005 and REQ-GOM-006 passed, with and without an id (sections A-F), as did the remediation's own scenarios (G: a stale shared off baseline is replaced once the guard is on; H: each call restores against its own baseline; I: overlapping off-mode calls with ids keep the override; K: an id with path characters, a space, non-ASCII, an empty id, or 129 characters falls back to the shared baseline and writes nothing outside .soft-foundry; L: pruning; N: a legacy baseline without a mode is restored against). The FAIL is section J (finding VER-005): two overlapping block-mode calls with ids, where call A's command edits the policy's mode before call B's pre-call runs; A's post-call restores block, then B's post-call restores to B's recorded state and leaves the policy at mode: warn, exit 0, with a warn guard line. Sections I2 and M record the residuals the remediation summary names (fail safe: the maintainer's override is removed and the call refused), observed as stated."
   - id: CHECK-009
+    kind: custom
+    command: ruby changes/guard-off-mode/06-verification/evidence/overlap-compare.rb <tree> <label>, run on /home/user/soft_foundry (aa9ec3d) and on a git archive of 085de48 in a scratch directory
+    result: fail
+    evidence: evidence/overlap-compare.log
+    criteria: []
+    notes: "The LIVE-J scenario alone, on the remediated tree and on the tree the first verification passed. At 085de48 (one shared baseline, kept while young) B's post-call found the baseline consumed, fell back to the committed policy, found nothing to restore, and the policy stayed in block mode (fails safe). At aa9ec3d (a baseline per call) B's post-call restored the policy to the tampered state it had recorded and left it at mode: warn (fails open). fail records the current tree's outcome; see VER-005."
+  - id: CHECK-010
     kind: lint
     command: ruby -wc lib/soft_foundry/cli.rb lib/soft_foundry/guard.rb test/guard_off_mode_test.rb
     result: pass
     evidence: evidence/syntax-check.log
     criteria: []
-    notes: Syntax OK, no warnings. The repository defines no linter (no .rubocop.yml) and no security scanner, so this is the only static check available beyond soft-foundry check.
-  - id: CHECK-010
+    notes: "Syntax OK, no warnings. The repository defines no linter (no .rubocop.yml) and no security scanner, so this is the only static check available beyond soft-foundry check."
+  - id: CHECK-012
+    kind: custom
+    command: not a scripted check; observed in this session when a Bash tool call left the shell in changes/guard-off-mode/06-verification/ and the installed PostToolUse hook ran there
+    result: fail
+    evidence: evidence/stray-subdir-write.log
+    criteria: [AC-GOM-004]
+    notes: "On this machine, from a subdirectory, the installed hook wrapper (Hooks::GUARD_COMMAND) finds no ./exe/soft-foundry and runs the soft-foundry gem on PATH, a 0.24.0 build from 01:50 that predates this change (no mode or call_id in its guard). The post-call then reported a missing baseline, wrote the committed policy to changes/guard-off-mode/06-verification/.ai/policies/enforcement.yml, a guard.log and a shared baseline under a new .soft-foundry/ there, and exited 2: the REQ-GOM-003 behaviour this change fixes, recurring because the fixed code did not run. The top-level policy was untouched. AC-GOM-004 holds for the code under test (CHECK-001, CHECK-008 LIVE-D) and fails for the hook as installed on this machine. The stray files were read, recorded in the log, and removed from the phase directory. See VER-002 and VER-008."
+  - id: CHECK-011
     kind: custom
     command: not run
     result: skipped
     evidence: results.md
     criteria: [AC-GOM-006]
-    notes: "AC-GOM-006 (should) reads README.md, docs/user/guard-hook.md and the FAQ against the code; those are owed by the documentation phase (run_phases names document), which has not run. Nothing to verify yet; see finding VER-001."
+    notes: "AC-GOM-006 (should) reads README.md, docs/user/guard-hook.md and the FAQ against the code. The documentation phase's output at b899124 was reset by phase reopen and the remediation summary says those documents are owed again (REV-GOM-005: per-call baselines and the no-id conditions). The verification skill may not read the DOCS group in any case. See finding VER-001."

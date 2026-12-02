@@ -1,0 +1,24 @@
+== HEAD aa9ec3d (after remediation) (/home/user/soft_foundry) ==
+policy before: mode: block
+pre-call A:    exit=0 ""
+command A edits the policy: mode: warn
+pre-call B:    exit=0 ""
+post-call A:   exit=2 "✗ fail guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: block)"
+policy after A's post-call: mode: block
+post-call B:   exit=0 "! warn guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: warn)"
+policy after B's post-call: mode: warn
+guard log: ["2026-12-02T03:12:03Z tamper restored=.ai/policies/enforcement.yml", "2026-12-02T03:12:03Z tamper restored=.ai/policies/enforcement.yml"]
+RESULT HEAD aa9ec3d (after remediation): policy left at mode: warn (fails open)
+
+== 085de48 (before remediation, tree extracted with git archive) (/tmp/claude-0/-home-user-soft-foundry/16c803c4-9667-4fc4-bd5c-1a758d5db41a/scratchpad/prev-085de48) ==
+policy before: mode: block
+pre-call A:    exit=0 ""
+command A edits the policy: mode: warn
+pre-call B:    exit=0 ""
+post-call A:   exit=2 "✗ fail guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: block)"
+policy after A's post-call: mode: block
+post-call B:   exit=0 ""
+policy after B's post-call: mode: block
+guard log: ["2026-12-02T03:12:05Z tamper restored=.ai/policies/enforcement.yml"]
+RESULT 085de48 (before remediation, tree extracted with git archive): policy restored to block (fails safe)
+exit=0

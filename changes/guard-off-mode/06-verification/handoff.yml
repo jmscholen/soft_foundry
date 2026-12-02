@@ -1,47 +1,127 @@
 ---
 phase: 06-verification
 skill: verification
-status: pending
-commit_sha:
-started_at:
-completed_at:
+status: complete
+commit_sha: aa9ec3d2ef505bd1259d1772defddb1e1aaffa6a
+started_at: '2026-12-02T03:03:31Z'
+completed_at: '2026-12-02T03:26:40Z'
 resolved_model:
   profile: reasoning_high
   provider: anthropic
   model: claude-fable-5-1
-outputs: []
+outputs:
+- results.md
+- tests.yml
+- evidence/manifest.yml
+- evidence/full-suite.log
+- evidence/guard-off-mode-test.log
+- evidence/red-commit-run.log
+- evidence/guard-existing-tests.log
+- evidence/check.log
+- evidence/eval.log
+- evidence/ci.log
+- evidence/live-hook-check.rb
+- evidence/live-hook-check.log
+- evidence/overlap-compare.rb
+- evidence/overlap-compare.log
+- evidence/syntax-check.log
+- evidence/stray-subdir-write.log
 blocking: []
 findings:
+- id: VER-005
+  severity: major
+  summary: CHECK-008 section J and CHECK-009 fail. Two overlapping block-mode Bash
+    calls with tool_use_ids, where call A's command edits the policy's mode before
+    call B's pre-call runs; A's post-call restores block, then B's post-call restores
+    the policy to the tampered state B recorded and leaves it at mode warn, exit 0,
+    with a warn guard line. REQ-GOM-002 does not hold under overlap. The tree of the
+    first verification (085de48, one shared baseline) left the policy in block mode
+    in the same scenario, so the per-call baseline trades a fail-safe outcome for
+    a fail-open one. The minitest for block-mode overlap exercises call A only.
+  failure: 'Pre-call A (block, id A) records the policy; A''s command writes mode:
+    warn into .ai/policies/enforcement.yml; pre-call B (id B) records the edited policy;
+    post-call A restores block and exits 2; post-call B compares against B''s record,
+    writes mode: warn back, exits 0 with "! warn guard: ... restored to the state
+    before it"; the session continues with the policy at mode: warn.'
+- id: VER-008
+  severity: major
+  summary: CHECK-012 fails for the hooks as installed on this machine, outside this
+    change's diff. From a subdirectory of the repository the hook wrapper in .claude/settings.json
+    (Hooks::GUARD_COMMAND) finds no ./exe/soft-foundry and runs the soft-foundry gem
+    on PATH, here a 0.24.0 build from before this change; the post-call then wrote
+    a copy of the committed policy to changes/guard-off-mode/06-verification/.ai/policies/enforcement.yml,
+    a guard.log and a legacy shared baseline under a new .soft-foundry/ there, logged
+    a false "no baseline" tamper line and exited 2. The code under test passes the
+    same scenario (CHECK-001 AC-GOM-004, CHECK-008 LIVE-D). The stray files were recorded
+    in evidence/stray-subdir-write.log and removed from the phase directory.
+  failure: A Bash tool call that ends with the shell in a subdirectory; the installed
+    PostToolUse hook runs the gem's guard, which treats the subdirectory as the root,
+    finds no baseline, and writes .ai/policies/enforcement.yml and .soft-foundry/
+    under the subdirectory while reporting a tamper.
+  outside_change: true
+  follow_up: Make the installed hook command run the repository's own checkout from
+    any directory (resolve the top level in the shell before testing for exe/soft-foundry)
+    or document that the gem on PATH must be at least the version carrying this change;
+    reinstall the gem on this machine.
+  paths:
+  - lib/soft_foundry/hooks.rb
 - id: VER-001
   severity: minor
-  summary: AC-GOM-006 (should) could not be verified; README.md, docs/user/guard-hook.md
-    and the FAQ are owed by the documentation phase named in run_phases, which has
-    not run. CHECK-010 is recorded as skipped. Review should read them against the
-    code as the criterion asks.
+  summary: AC-GOM-006 (should) could not be verified; CHECK-011 is recorded as skipped.
+    README.md, docs/user/guard-hook.md and the FAQ are owed again by the documentation
+    phase after remediation (REV-GOM-005 in 09-remediation/summary.md), and the verification
+    skill may not read the DOCS group in any case. Review should read them against
+    the code as the criterion asks.
 - id: VER-002
   severity: minor
   summary: The installed hook command (Hooks::GUARD_COMMAND in lib/soft_foundry/hooks.rb)
-    tests for exe/soft-foundry relative to the shell's directory and otherwise needs
-    a soft-foundry on PATH; from a subdirectory of this repository with no gem installed,
-    no guard check runs at all. CLI#guard resolves the top level once it runs, and
-    the implementation's decisions.md names the limit, but no check here covers the
-    wrapper from a subdirectory.
+    tests for exe/soft-foundry relative to the shell's directory and otherwise runs
+    a soft-foundry on PATH; from a subdirectory the repository's code never runs (no
+    gem, no check at all; a gem, the gem's guard). Observed in this session as VER-008.
+    The scripted live check invokes the executable directly and does not cover the
+    wrapper.
 - id: VER-003
   severity: minor
   summary: Pre-existing and outside this change's diff; Guard#shell_paths expands
     glob characters in any Bash token against the root with FNM_DOTMATCH, so a quoted
     regex such as grep -q "runs, .* assertions" is read as the glob .*, matches .soft-foundry,
-    and the pre-call hook refuses the command as touching the guard's own configuration.
-    Observed in this session on the top-level path REQ-GOM-006 keeps as before.
+    and the pre-call hook refuses the command. Reported by the first verification;
+    not held against the change.
 - id: VER-004
   severity: minor
-  summary: The thirty-minute young-baseline rule is kept by decision; a block-mode
-    baseline left by an interrupted command within that window still wins over a later
-    off override until a guard --after clears it. Documented, not covered by a test
-    in this change.
+  summary: The thirty-minute young-baseline rule now applies to the shared baseline
+    only, and a young shared baseline recording off is replaced when the mode is block
+    or warn (CHECK-008 section G). A young shared block or warn baseline left by an
+    interrupted no-id call still wins over a later off override until a guard --after
+    clears it; per-call baselines left by a call whose post-call never ran stay until
+    pruned at a later pre-call (section L).
+- id: VER-006
+  severity: minor
+  summary: Without a tool_use_id (Codex, Grok), two overlapping off-mode calls still
+    end with the maintainer's override removed and the second call refused with the
+    "baseline was missing" note (CHECK-008 section I2), as 09-remediation/summary.md
+    states. Fails safe; AC-GOM-001 is a single call and passes.
+- id: VER-007
+  severity: minor
+  summary: A post-call whose tool_use_id is not its pre-call's falls back to the committed
+    policy, removing the maintainer's off override and refusing (CHECK-008 section
+    M); the remediation relies on Claude Code sending the same id in both payloads.
+    In this session five per-call baselines were left at the top level after their
+    calls completed; at least one is explained by VER-008 (its post-call ran via the
+    gem) and one call ended outside the repository, the rest were not diagnosed. Pruning
+    bounds the growth and a leftover per-call baseline is never read by another call.
 next: quality
 notes: |-
-  Fresh session started by soft-foundry phase run verify. Size full_at_verify; the full suite (985 runs, 0 failures) is recorded under full_suite in tests.yml for tree d3299c8. RED 254da63 confirmed against git and by running the test file on its tree (4 of 5 fail there). Guard limitation recorded: the runtime guard refused a Write to the session scratchpad (outside the repository), so the live-check script lives under evidence/; Bash, checked against deny sets only, was used to extract a git archive of the RED commit into the scratchpad and run the tests there, which read repository history and wrote only a temporary directory. The guard also refused one Bash command on the shell_paths glob heuristic (VER-003); it was rewritten without glob characters. SOFT_FOUNDRY_PHASE was present in the environment throughout; the test helper clears it, the live check cleared it per subprocess, and check, eval and ci passed with it set.
+  Second verification, in a fresh session started by soft-foundry phase run verify after phase reopen reset the first (085de48). Size full_at_verify; the full suite (991 runs, 7362 assertions, 0 failures, 1071 s) is recorded under full_suite in tests.yml for tree 41f2cc0. RED 952dfff (REM-001) confirmed against git and by running the test file on its tree (4 of 11 fail there). Two checks fail and are named above: CHECK-008/CHECK-009 (VER-005, in the change's diff) and CHECK-012 (VER-008, the installed hook wrapper and a pre-change gem on this machine, outside the diff). No code or test was changed by this phase. Guard limitations recorded: Bash commands naming docs, .ai/policies/*, or .soft-foundry were refused by the runtime guard and rewritten to use the file reader or to omit the path; Bash, checked against deny sets only, was used to extract git archives of 952dfff and 085de48 into the session scratchpad and run the tests and the overlap comparison there, which read repository history and wrote only temporary directories. The scratchpad is outside the repository, so the live-check and comparison scripts live under evidence/. SOFT_FOUNDRY_PHASE was present in the environment throughout; the test helper clears it, the live check cleared it per subprocess, and check, eval and ci passed with it set. The stray .ai/ and .soft-foundry/ directories the installed hook wrote inside this phase directory (VER-008) were read, recorded in evidence/stray-subdir-write.log, and removed so the seal does not commit them.
   reopened 2026-12-02T03:01:15Z (manual): evidence files kept for reference; rerun this phase (Review REV-GOM-001 (blocking) and REV-GOM-002: one shared baseline is trusted by a call that did not write it)
 executed_by:
+  runner: soft-foundry phase run
+  shell: claude
+  fresh_context: true
+  started_at: '2026-12-02T03:03:31Z'
+  finished_at: '2026-12-02T03:28:17Z'
+  exit_status: 0
+  previous_phase: verify
+  session_id: 16c803c4-9667-4fc4-bd5c-1a758d5db41a
+  cwd: "/home/user/soft_foundry"
 branch_resolved: true
