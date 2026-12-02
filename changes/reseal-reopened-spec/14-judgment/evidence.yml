@@ -1,0 +1,40 @@
+commit_judged: 251723dd2678e3442fa06024950fdb5606c04c12
+code_commit: d0889aebd57747e6057d46061b16cc014f251388
+phases:
+  - phase: 06-verification
+    commit_sha: 8c535ee3d62355816ad070229ff736eb576b8317
+    current: true   # no lib/test/exe change after d0889ae
+    result: pass
+    reason: "CHECK-001 (AC-001, AC-002) and CHECK-004 (AC-003, 983 runs, 0 failures) pass; CHECK-002 failed from the session environment only (VER-F1), kept as evidence"
+  - phase: 06a-code-quality
+    commit_sha: null
+    current: null
+    result: not_run
+    reason: quality_gate.enabled is false in .ai/repository.yml, and the phase is optional on the light track
+  - phase: 07-evaluation
+    commit_sha: null
+    current: null
+    result: not_run
+    reason: optional on the light track
+  - phase: 08-attack
+    commit_sha: null
+    current: null
+    result: not_run
+    reason: optional on the light track; no threat model
+  - phase: 13-review
+    commit_sha: 2c308ca3481913c4dd0332505f848a108be10994
+    current: true
+    result: pass
+    reason: no blocking findings; REV-001..003 minor
+blocked_by: []
+unresolved_findings:
+  - {id: REV-001, severity: minor, source: 13-review, disposition: follow_up, risk: R-2}
+  - {id: REV-002, severity: minor, source: 13-review, disposition: residual_risk, risk: R-1}
+  - {id: REV-003, severity: minor, source: 13-review, also: [VER-F3], outside_change: true, disposition: follow_up, risk: R-4}
+  - {id: VER-F1, severity: minor, source: 06-verification, disposition: residual_risk (pre-existing), risk: R-6}
+  - {id: VER-F2, severity: minor, source: 06-verification, disposition: residual_risk, risk: R-3}
+# Acceptance criteria named by no verification check's `criteria` and no
+# evaluation journey's `criteria`, each set aside with a reason.
+criteria_not_covered: []
+undischarged: []
+discharged: []

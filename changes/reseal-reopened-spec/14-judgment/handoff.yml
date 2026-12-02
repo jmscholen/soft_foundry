@@ -1,0 +1,50 @@
+---
+phase: 14-judgment
+skill: final-judgment
+status: complete
+commit_sha: 251723dd2678e3442fa06024950fdb5606c04c12
+started_at: '2026-12-02T12:55:21Z'
+completed_at: '2026-12-02T12:58:00Z'
+resolved_model:
+  profile: judgment_high
+  provider: anthropic
+  model: claude-opus-5-5
+outputs:
+- final.md
+- residual-risk.md
+- evidence.yml
+blocking: []
+findings:
+- id: JDG-001
+  severity: minor
+  summary: 'APPROVED_WITH_RESIDUAL_RISK. Must criteria AC-001 and AC-002 are met (CHECK-001,
+    rerun by judgment at HEAD: 3 runs, 0 failures); AC-003 (should) is met by CHECK-004.
+    No blocking finding. Residual risks R-1..R-6 are in residual-risk.md and need
+    the maintainer''s acceptance.'
+- id: JDG-002
+  severity: minor
+  summary: Before merge, delete the untracked guard copies at changes/reseal-reopened-spec/.ai/
+    and changes/reseal-reopened-spec/.soft-foundry/ (REV-003 / VER-F3). They are outside
+    the judgment write set, and the bug reproduced in this session too.
+- id: JDG-003
+  severity: minor
+  summary: 'Follow-ups for learning: bind the must-criteria approval to criteria content
+    (REV-002), pin :warn in the test (REV-001), and resolve guard after-hook paths
+    from the repo root (VER-F3).'
+next: learn
+notes: Judged on anthropic claude-opus-5-5. The implementation handoff records no
+  provider, so whether this differs from the implementing provider (prefer_different_provider_from)
+  cannot be shown. A cd into the record directory triggered the guard after-hook false
+  tamper (VER-F3); enforcement.yml has no git diff, and the stray untracked copies
+  were already there from review.
+executed_by:
+  runner: soft-foundry phase run
+  shell: claude
+  fresh_context: true
+  started_at: '2026-12-02T12:55:21Z'
+  finished_at: '2026-12-02T12:56:46Z'
+  exit_status: 0
+  previous_phase: judge
+  session_id: 7dea3447-20fb-4ec3-ac3a-12fb20375bc0
+  cwd: "/Users/jscholen-iou/dev/soft_foundry/.claude/worktrees/reseal-reopened-spec"
+branch_resolved: true
