@@ -5,19 +5,24 @@ version: 1
 # PreToolUse hook (`soft-foundry hooks install --claude`) that checks a
 # coding shell's tool calls against the active skill's sets. The active
 # skill is the current phase's, or the track's stage skill while a change
-# is exploring. Outside a change branch nothing is guarded.
+# is exploring. The hook works from the repository's top level whatever
+# directory the shell is in. Skill permissions apply on a change branch
+# until the change is judged, released, or closed; elsewhere no skill's
+# sets apply. The post-call restore described below runs on every branch.
 #
 #   warn   report the violation to the shell and let the call through,
 #          logging it to .soft-foundry/guard.log (machine-local)
 #   block  refuse the call (the hook exits 2 with the reason)
-#   off    say nothing
+#   off    say nothing, and do not restore after a shell command
 #
 # The mode is a repository policy here, block since 0.21.0: a violation is
 # refused, not reported. A maintainer's machine may override it in
 # .soft-foundry/enforcement.yml (same shape, gitignored) or with the
 # SOFT_FOUNDRY_GUARD environment variable, which wins over both; neither
 # can be written from inside a guarded session, because the guard
-# refuses writes to its own configuration from every skill.
+# refuses writes to its own configuration from every skill. In a file,
+# quote the value (mode: "off"): a bare off is YAML's boolean false, which
+# is not a mode, so the file is ignored and the next source applies.
 #
 # Edit, Write, MultiEdit, and NotebookEdit are checked against the write
 # and deny_write sets; Read against deny_read only, since read lists are
@@ -39,8 +44,11 @@ version: 1
 # a file, the guard also records that configuration before each shell
 # command and, as a PostToolUse hook (`soft-foundry guard --after`,
 # installed by `hooks install --claude`), restores whatever the command
-# changed and refuses. A change made between commands, in the maintainer's
-# own shell, stands. A detached process, a single command that rewrites
+# changed and refuses. The record notes the mode in effect before the
+# command: when it was already off, nothing is restored, so a maintainer's
+# off override stands; a command that switches the guard off is undone.
+# A change made between commands, in the maintainer's own shell, stands. A
+# detached process, a single command that rewrites
 # both the configuration and the baseline, a committed weak policy, and a
 # root-wide read can still get past it: the gate's staleness check and
 # review are the backstop, and an OS sandbox is the complete answer. A deny
