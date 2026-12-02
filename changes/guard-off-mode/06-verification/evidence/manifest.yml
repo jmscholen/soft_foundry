@@ -1,5 +1,32 @@
-commit_sha: TBD
+commit_sha: 085de48f2392c66e972aba390b17d40aaaa40ff9
 artifacts:
-  - path: TBD
-    produced_by: TBD
-    sha256: TBD
+  - path: evidence/full-suite.log
+    produced_by: "bundle exec rake test (CHECK-003; test_helper clears SOFT_FOUNDRY_* and provider keys at load)"
+    sha256: 4fee92253335b628a9c2490652c5aed25f87ab01a83b42aeb858e98e99ffcf96
+  - path: evidence/guard-off-mode-test.log
+    produced_by: "bundle exec ruby -Ilib -Itest test/guard_off_mode_test.rb --seed 1 (CHECK-001)"
+    sha256: 25a9ee6c83fe3d7d3524c889a1ce3ca87f726b93334e38e10c771978e4e306f6
+  - path: evidence/red-commit-run.log
+    produced_by: "the same test file run against a git archive of RED commit 254da63 in a scratch directory (CHECK-002)"
+    sha256: b3b1f5211c3f8909e162e90dd72eaa86f1ff2ea26f7a258e2ab07775c4dae860
+  - path: evidence/guard-existing-tests.log
+    produced_by: "bundle exec ruby -Ilib -Itest -e 'require ./test/guard_test.rb; require ./test/guard_session_marker_test.rb' -- --seed 1 (CHECK-004)"
+    sha256: a4081f810236effbf04ef40ce3fd887b4c0f8ef5bbb75798062cf6050fd5eafb
+  - path: evidence/check.log
+    produced_by: "bundle exec ruby -Ilib exe/soft-foundry check (CHECK-005)"
+    sha256: 199d8287ab79f172ed5d73a232c91c36dc1817a4aa33ea7c79e98de4ad545532
+  - path: evidence/eval.log
+    produced_by: "bundle exec ruby -Ilib exe/soft-foundry eval, exit status appended (CHECK-006)"
+    sha256: f04f0b5c50c81555170a151711727038e922ec4d05a93beaed8748656cc13768
+  - path: evidence/ci.log
+    produced_by: "bundle exec ruby -Ilib exe/soft-foundry ci, exit status appended (CHECK-007)"
+    sha256: a9fe9ae497ae71fc33c1b26101f4245c9fa377692371cb37f3809a4ae35a200a
+  - path: evidence/live-hook-check.rb
+    produced_by: "written by the verification session: drives the real exe/soft-foundry guard as a subprocess in fixture repositories (CHECK-008)"
+    sha256: 647b2036afdbc9812a7858cd9cdb399423e7f70cebc33a1c3bfcae867785cca2
+  - path: evidence/live-hook-check.log
+    produced_by: "ruby evidence/live-hook-check.rb /home/user/soft_foundry (CHECK-008)"
+    sha256: a2e5e13f72ebd197e97e39956e7806a05b25fe9a370281d4ae53ddb9c567ae81
+  - path: evidence/syntax-check.log
+    produced_by: "ruby -wc lib/soft_foundry/cli.rb lib/soft_foundry/guard.rb test/guard_off_mode_test.rb (CHECK-009)"
+    sha256: bbafef10c22b9323fa5589564990f57fbf57f9a632381d5e765dc5a3b25b4a1b

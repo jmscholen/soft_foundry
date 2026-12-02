@@ -1,40 +1,86 @@
-commit_sha: TBD
-# Optional. The check size computed by `soft-foundry change size --phase verify`.
-# A scoped change must record a size at least as large as the computed one.
-# size: TBD
-# Optional full-suite run, keyed by the git tree hash of the evidence commit
-# (`git rev-parse <commit_sha>^{tree}`), or a citation of another record's run
-# for the same tree. This is a record: Soft Foundry never runs the suite.
-# full_suite:
-#   tree: TBD
-#   command: TBD
-#   outcome: passed
-# full_suite:
-#   cite: <slug of another change record>
-# The gate reads every check (`test results recorded`): id, kind, command,
-# and a result of pass | fail | error | skipped. A check whose result is
-# fail or error, or skipped while naming criteria, must be named by id in
-# the handoff's `blocking` list or in a finding, or the phase does not
-# pass. Every acceptance criterion should appear in some check's
-# `criteria` (`criteria covered` warns here and fails at judgment unless
-# an evaluation journey covers it or the judgment sets it aside with a
-# reason). The manifest under evidence/ is recomputed (`evidence manifest
-# verified`): list each file with its SHA-256 after it is final.
+commit_sha: 085de48f2392c66e972aba390b17d40aaaa40ff9
+# `soft-foundry change size --phase verify` at 085de48: full_at_verify,
+# whole repository, no scope declared.
+size: full_at_verify
+# The suite run on this tree (git rev-parse 085de48^{tree}). A record, not a
+# result the gate re-derives: the log is evidence/full-suite.log.
+full_suite:
+  tree: d3299c8b83945aeb6015c3903974aac65c3e46e9
+  command: bundle exec rake test
+  outcome: passed
+# The change touches no path the repository profile lists under
+# access_control (.ai/repository.yml has no such block), so no check carries
+# a protection field.
 checks:
   - id: CHECK-001
-    kind: tests   # tests | lint | static_analysis | security_scan | iac_validate | migration_check | custom
-    command: TBD
-    result: TBD   # pass | fail | error | skipped
-    evidence: evidence/TBD
-    criteria: [AC-001]
-    # Optional, per check: the commit at which this test existed and failed
-    # (RED) and the test file. The gate verifies red_commit is a commit that
-    # precedes commit_sha, holds test_path, and that APP or INFRA code changed
-    # after it. A feature, fix, or refactor with no red_commit on any check is
-    # advised as having no failing-test-first evidence.
-    # red_commit: TBD
-    # test_path: TBD
-    # Optional, per check, where the change touches a path the repository
-    # profile lists under access_control (.ai/rules/access-control-parity.md):
-    # protection: in_force   # in_force | disabled | not_applicable
-    # protection_note: why the protection was disabled (required when disabled)
+    kind: tests
+    command: bundle exec ruby -Ilib -Itest test/guard_off_mode_test.rb --seed 1
+    result: pass
+    evidence: evidence/guard-off-mode-test.log
+    criteria: [AC-GOM-001, AC-GOM-002, AC-GOM-003, AC-GOM-004, AC-GOM-005]
+    red_commit: 254da63c8ba695f9a7476bb0a28cfd14058d7a76
+    test_path: test/guard_off_mode_test.rb
+    notes: 5 runs, 39 assertions, 0 failures, 0 errors, 0 skips. One test per criterion AC-GOM-001..005, in-process through SoftFoundry::CLI. The RED commit was confirmed to hold the file (git ls-tree) and its parent not to; the file was run against the RED tree (CHECK-002).
+  - id: CHECK-002
+    kind: custom
+    command: git archive 254da63 extracted to a scratch directory; bundle exec ruby -Ilib -Itest test/guard_off_mode_test.rb --seed 1 there
+    result: pass
+    evidence: evidence/red-commit-run.log
+    criteria: []
+    notes: "Confirms the RED claim: at 254da63 the file runs 5 tests with 4 failures (AC-GOM-001, 002, 004, 005) and 0 errors; the AC-GOM-003 test already passed there, as the implementation log says. Pass here means the RED shape holds, not that the tests passed at RED."
+  - id: CHECK-003
+    kind: tests
+    command: bundle exec rake test
+    result: pass
+    evidence: evidence/full-suite.log
+    criteria: [AC-GOM-007]
+    notes: 985 runs, 7331 assertions, 0 failures, 0 errors, 0 skips, 988 s, on tree d3299c8 (exit 0). Includes the new file and the existing guard tests.
+  - id: CHECK-004
+    kind: tests
+    command: bundle exec ruby -Ilib -Itest -e 'require "./test/guard_test.rb"; require "./test/guard_session_marker_test.rb"' -- --seed 1
+    result: pass
+    evidence: evidence/guard-existing-tests.log
+    criteria: [AC-GOM-007]
+    notes: 27 runs, 167 assertions, 0 failures. The existing guard tests for block and warn mode; git diff 4edab01..085de48 shows neither file changed in this change (last touched at 7342f98).
+  - id: CHECK-005
+    kind: static_analysis
+    command: bundle exec ruby -Ilib exe/soft-foundry check
+    result: pass
+    evidence: evidence/check.log
+    criteria: [AC-GOM-007]
+    notes: "17 phases, 18 skills, no errors."
+  - id: CHECK-006
+    kind: custom
+    command: bundle exec ruby -Ilib exe/soft-foundry eval
+    result: pass
+    evidence: evidence/eval.log
+    criteria: [AC-GOM-007]
+    notes: 35 passed, 0 failed, 0 errors, 1 skipped (the deterministic harness evals; live cases run only on request). The cases themselves were not read; only the command's output is recorded.
+  - id: CHECK-007
+    kind: custom
+    command: bundle exec ruby -Ilib exe/soft-foundry ci
+    result: pass
+    evidence: evidence/ci.log
+    criteria: [AC-GOM-007]
+    notes: "ci passed: control-plane lint, the harness evals, and every open record's gates, this record's verification shown in_progress at the time."
+  - id: CHECK-008
+    kind: custom
+    command: ruby changes/guard-off-mode/06-verification/evidence/live-hook-check.rb /home/user/soft_foundry
+    result: pass
+    evidence: evidence/live-hook-check.log
+    criteria: [AC-GOM-001, AC-GOM-002, AC-GOM-003, AC-GOM-004, AC-GOM-005]
+    notes: "Out-of-process complement to CHECK-001: the real exe/soft-foundry guard executable as a subprocess (as the installed hook runs it), in fresh fixture repositories, from the top level and from lib/, with SOFT_FOUNDRY_GUARD and SOFT_FOUNDRY_PHASE cleared. 48 observations, 0 failures: off override and SOFT_FOUNDRY_GUARD=off hold through both hooks; a command that switches the guard off is restored with exit 2, the fail guard line and a tamper line; from lib/ the Edit of .ai/rules/ruby.md is refused and the top-level policy restored with nothing created under lib/; no baseline gives exit 0, no output, no log; block mode from the top level records mode: block in the baseline and behaves as before."
+  - id: CHECK-009
+    kind: lint
+    command: ruby -wc lib/soft_foundry/cli.rb lib/soft_foundry/guard.rb test/guard_off_mode_test.rb
+    result: pass
+    evidence: evidence/syntax-check.log
+    criteria: []
+    notes: Syntax OK, no warnings. The repository defines no linter (no .rubocop.yml) and no security scanner, so this is the only static check available beyond soft-foundry check.
+  - id: CHECK-010
+    kind: custom
+    command: not run
+    result: skipped
+    evidence: results.md
+    criteria: [AC-GOM-006]
+    notes: "AC-GOM-006 (should) reads README.md, docs/user/guard-hook.md and the FAQ against the code; those are owed by the documentation phase (run_phases names document), which has not run. Nothing to verify yet; see finding VER-001."

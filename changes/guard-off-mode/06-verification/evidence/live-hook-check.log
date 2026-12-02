@@ -1,0 +1,55 @@
+== LIVE-A (AC-GOM-001): off override, both hooks run by the real executable from lib/ ==
+PASS pre-call exits 0
+PASS pre-call prints nothing
+PASS post-call exits 0
+PASS post-call prints nothing
+PASS override still exists
+PASS override still says off
+PASS no tamper line in guard log
+PASS baseline consumed by the post-call check
+PASS nothing written under lib/.ai
+PASS nothing written under lib/.soft-foundry
+== LIVE-B (AC-GOM-002): SOFT_FOUNDRY_GUARD=off with an uncommitted policy edit and a warn override ==
+PASS fixture policy header carries the expected marker
+PASS pre-call exits 0 with no output
+PASS post-call exits 0 with no output
+PASS policy edit stands
+PASS override file stands
+PASS no tamper line
+== LIVE-C (AC-GOM-003): block mode; the command switches the guard off during the call ==
+PASS fixture policy is in block mode
+PASS pre-call exits 0
+PASS post-call exits 2
+PASS output has the fail guard line
+PASS output names what was restored
+PASS fail outcome word is at the fixed leading position
+PASS off override removed
+PASS policy restored byte for byte
+PASS tamper line logged
+  post-call output: ✗ fail guard: .ai/policies/enforcement.yml, .soft-foundry/enforcement.yml changed during the tool call and were restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: block)
+== LIVE-D (AC-GOM-004): change branch at implement; hooks run by the real executable from lib/ ==
+PASS change new s1 succeeded
+PASS Edit of .ai/rules/ruby.md from lib/ is refused (exit 2)
+PASS refusal names deny_write
+PASS refusal line carries the fail outcome word first
+  pre-call output: ✗ fail guard: Edit .ai/rules/ruby.md is in implementation's deny_write set; the implementation skill's permissions.yml does not allow it (mode: block, .ai/policies/enforcement.yml; a maintainer's machine-local override is documented in README.md)
+PASS Bash pre-call from lib/ exits 0
+PASS post-call from lib/ exits 2
+PASS top-level policy restored
+PASS no lib/.ai created
+PASS no lib/.soft-foundry created
+PASS tamper line logged at the top level
+== LIVE-E (AC-GOM-005): post-call with no baseline and nothing to restore ==
+PASS exits 0
+PASS prints nothing
+PASS no tamper line
+PASS no guard log written at all
+== LIVE-F (REQ-GOM-006): block mode from the top level, a plain command, behaves as before ==
+PASS pre-call exits 0 with no output
+PASS baseline recorded for the shell call
+PASS baseline records mode: block
+PASS post-call exits 0 with no output
+PASS policy untouched
+PASS no tamper line
+
+0 failures

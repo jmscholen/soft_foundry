@@ -1,0 +1,11 @@
+/opt/rbenv/versions/3.3.6/lib/ruby/gems/3.3.0/gems/minitest-5.20.0/lib/minitest/autorun.rb:8: warning: mutex_m was loaded from the standard library, but will no longer be part of the default gems starting from Ruby 3.4.0.
+You can add mutex_m to your Gemfile or gemspec to silence this warning.
+Run options: --seed 1
+
+# Running:
+
+...........................
+
+Finished in 14.632070s, 1.8453 runs/s, 11.4133 assertions/s.
+
+27 runs, 167 assertions, 0 failures, 0 errors, 0 skips
