@@ -1,0 +1,61 @@
+# Each criterion must be testable and map to at least one requirement.
+# Criteria are locked once specification completes; changing them requires a
+# recorded requirement change, never a downstream edit.
+# tier: must (a promise; can block; capped by risk; approved by a person
+# under human_decisions) or should (reported, never blocking).
+criteria:
+  - id: AC-GOM-001
+    tier: must
+    requirements: [REQ-GOM-001]
+    given: "the hook installed, the policy in block mode, and .soft-foundry/enforcement.yml holding mode: \"off\" before a Bash call"
+    when: "the pre-call and post-call guard hooks run for that call"
+    then: "the override still exists and the mode is still off afterwards, the post-call check exits 0 with no output, and the guard log gains no tamper line"
+    verified_by: []
+  - id: AC-GOM-002
+    tier: must
+    requirements: [REQ-GOM-001]
+    given: "SOFT_FOUNDRY_GUARD=off in the hooks' environment, and an uncommitted edit of the policy header made before the call"
+    when: "the pre-call and post-call guard hooks run for a Bash call"
+    then: "the edit stands, any override file stands, and the post-call check exits 0 with no output"
+    verified_by: []
+  - id: AC-GOM-003
+    tier: must
+    requirements: [REQ-GOM-002]
+    given: "the mode is block before a Bash call"
+    when: "the call writes mode: \"off\" into .soft-foundry/enforcement.yml, or changes the policy's mode"
+    then: "the post-call check restores the configuration to its state before the call, exits 2 with a fail guard line naming what was restored, logs a tamper line, and the mode afterwards is block"
+    verified_by: []
+  - id: AC-GOM-004
+    tier: must
+    requirements: [REQ-GOM-003]
+    given: "a change branch whose current phase's skill may not write .ai/rules/, and the shell's working directory is a subdirectory of the repository"
+    when: "a write tool names .ai/rules/ruby.md, and separately a Bash call in that subdirectory changes the top-level policy"
+    then: "the write is refused in block mode, the policy change is restored at the top level, and no .ai/ or .soft-foundry/ is created under the subdirectory"
+    verified_by: []
+  - id: AC-GOM-005
+    tier: should
+    requirements: [REQ-GOM-004]
+    given: "no baseline and nothing to restore"
+    when: "the post-call check runs"
+    then: "it exits 0 with no output and writes no tamper line"
+    verified_by: []
+  - id: AC-GOM-006
+    tier: should
+    requirements: [REQ-GOM-005]
+    given: "README.md, docs/user/guard-hook.md, and the FAQ written by the documentation phase"
+    when: "read against the code"
+    then: "each describes off mode, quoting off, the mode-before-the-call rule, where the guard applies, and the subdirectory behaviour as the tool has them, and every changed output line keeps its outcome word"
+    verified_by: []
+  - id: AC-GOM-007
+    tier: must
+    requirements: [REQ-GOM-006]
+    given: "the full suite, soft-foundry check, eval, and ci"
+    when: "run at the verified commit"
+    then: "all pass, and the existing guard tests for block and warn mode pass unchanged"
+    verified_by: []
+
+# Checks only a person can make (open a published page, look at a render).
+# Not criteria; `change release` carries each as a release item.
+person_checks:
+  - id: PC-GOM-001
+    description: "In a new Claude Code session in this repository, with mode: \"off\" in .soft-foundry/enforcement.yml, run one Bash command and confirm the override is still there and nothing was printed by the guard."

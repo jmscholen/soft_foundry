@@ -1,0 +1,33 @@
+# Implementation-independent requirements. IDs are stable and referenced by
+# acceptance criteria, tests, evaluation journeys, and attack cases.
+requirements:
+  - id: REQ-GOM-001
+    category: functional
+    statement: "When the guard's mode was off before a shell command (from the machine-local override or SOFT_FOUNDRY_GUARD), the post-call check restores nothing, prints nothing, writes no tamper line, and exits 0; the override file and any uncommitted edit of the policy stand."
+    rationale: REV-GDH-001 and the Codex review of PR 62; the documented off override did not hold while the hook was installed.
+    source: 00-intake/request.md
+  - id: REQ-GOM-002
+    category: security
+    statement: "A shell command that, during the call, switches the guard off (writes an off override, edits the policy's mode) or otherwise changes the guard's own configuration while the mode before the call was block or warn is still restored and refused (block) or reported (warn)."
+    rationale: The fix for REQ-GOM-001 must not give a command a way to disable the guard and keep it disabled.
+    source: 00-intake/request.md
+  - id: REQ-GOM-003
+    category: functional
+    statement: "Both guard hooks act on the repository's top level whatever directory the shell is in: from a subdirectory the pre-call check applies the active skill's permissions, and the post-call check compares and restores the top-level configuration and writes nothing under the subdirectory."
+    rationale: code-quality-gate REV-006; a stray policy file and a false tamper line were written into a subdirectory.
+    source: 00-intake/request.md
+  - id: REQ-GOM-004
+    category: operations
+    statement: "The guard log receives a tamper line only when the post-call check restored at least one file."
+    rationale: A tamper line with nothing restored misleads whoever reads the log.
+    source: 00-intake/request.md
+  - id: REQ-GOM-005
+    category: accessibility
+    statement: "README.md, docs/user/guard-hook.md, and the documentation phase's FAQ describe off mode, quoting off in a file, the mode-before-the-call rule, where skill permissions apply and where the restore runs, and the subdirectory behaviour as the tool now has them; every new or changed output line keeps its outcome word at a fixed position."
+    rationale: guard-docs-and-hooks GDH-2; .ai/rules/accessibility.md for documents and CLI output.
+    source: 00-intake/request.md
+  - id: REQ-GOM-006
+    category: functional
+    statement: "For a command run from the top level in block or warn mode, the guard decides, restores, logs, and exits exactly as before; the suite, check, eval, and ci pass."
+    rationale: A fix to off mode and the root must not change the guarded path.
+    source: 00-intake/request.md

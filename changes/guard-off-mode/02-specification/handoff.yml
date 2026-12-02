@@ -1,0 +1,33 @@
+# Phase handoff. One per phase directory. The gate checker validates this file.
+phase: 02-specification
+skill: specification
+status: complete
+commit_sha: 4edab019da9de92f874e2e0854509c0ff5cb7070
+# Written by `soft-foundry phase seal` on a commit-bound phase: whether
+# metadata.git.branch resolved to a ref when the phase was sealed. False
+# means the checked-out HEAD, not a branch created later, is the measure
+# for "evidence current". Never written by the agent.
+# branch_resolved: true
+started_at: '2026-12-02T02:05:00Z'
+completed_at: '2026-12-02T02:04:39Z'
+resolved_model:
+  profile: reasoning_high
+  provider: anthropic
+  model: claude-opus-5-5
+outputs:
+- specification.md
+- requirements.yml
+- acceptance-criteria.yml
+- readiness.md
+blocking: []               # unresolved blocking conditions; must be empty when complete
+findings: []               # items for downstream phases: {id, severity, summary}; a review's
+                           # findings above minor also carry failure: (the concrete input
+                           # or state and the wrong result it leads to)
+next: threat_model
+notes: "Performed by the interactive session. Must list (AC-GOM-001..004, AC-GOM-007) approved by the maintainer in this session; recorded under human_decisions by the session, since the guard refuses metadata.yml to this skill."
+# Written by `soft-foundry phase run`, never by the agent: how this phase was
+# executed (runner, shell, fresh_context, started_at, finished_at, exit_status,
+# session_id, cwd).
+# A review or judgment phase completed without it is advised as having been
+# performed by whatever session was already open.
+executed_by: null
