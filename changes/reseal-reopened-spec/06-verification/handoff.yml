@@ -1,0 +1,57 @@
+---
+phase: 06-verification
+skill: verification
+status: complete
+commit_sha: 8c535ee3d62355816ad070229ff736eb576b8317
+started_at: '2026-12-02T12:09:30Z'
+completed_at: '2026-12-02T12:51:30Z'
+resolved_model:
+  profile: reasoning_high
+  provider: anthropic
+  model: claude-opus-5-5
+outputs:
+- results.md
+- tests.yml
+- evidence/manifest.yml
+- evidence/targeted-test.txt
+- evidence/full-suite.txt
+- evidence/hook-test-rerun.txt
+- evidence/phase-seal-test-hooks-enabled.txt
+- evidence/full-suite-hooks-enabled.txt
+- evidence/check.txt
+blocking: []
+findings:
+- id: VER-F1
+  severity: minor
+  summary: CHECK-002 failed (PhaseSealTest#test_hook_failure_leaves_rerunnable_state,
+    expected exit 2, got 0) only because this session's environment sets GIT_CONFIG_KEY_0=core.hooksPath
+    / GIT_CONFIG_VALUE_0=/dev/null, which disables the planted pre-commit hook. With
+    GIT_CONFIG_* unset, the phase-seal file (CHECK-003) and the full suite (CHECK-004,
+    983 runs, 0 failures) pass. Not caused by this change. The failing run is kept
+    as evidence/full-suite.txt.
+- id: VER-F2
+  severity: minor
+  summary: 'No failing-test-first evidence: the test and the fix landed in the same
+    commit (d0889ae), so no red_commit is recorded.'
+- id: VER-F3
+  severity: minor
+  summary: 'Soft Foundry tooling: the guard''s after-hook resolves its baseline and
+    the restore target relative to the shell cwd. A cd into a subdirectory produced
+    a false tamper report and wrote .ai/ and guard-state copies there. Worth a follow-up
+    change; outside this change''s scope.'
+next: review
+notes: Provider API keys were unset for every test run. Size full_at_verify (no scope
+  declared); full suite recorded under full_suite for tree bf22d69a. The quality phase
+  is off in .ai/repository.yml, and evaluation/attack are optional on the light track,
+  so the next required phase is review.
+executed_by:
+  runner: soft-foundry phase run
+  shell: claude
+  fresh_context: true
+  started_at: '2026-12-02T12:09:30Z'
+  finished_at: '2026-12-02T12:51:34Z'
+  exit_status: 0
+  previous_phase: verify
+  session_id: 3bbe3814-fe02-48df-9db7-56f1b90b688d
+  cwd: "/Users/jscholen-iou/dev/soft_foundry/.claude/worktrees/reseal-reopened-spec"
+branch_resolved: true

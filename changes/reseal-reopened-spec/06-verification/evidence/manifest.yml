@@ -1,0 +1,20 @@
+commit_sha: 8c535ee3d62355816ad070229ff736eb576b8317
+artifacts:
+  - path: evidence/targeted-test.txt
+    produced_by: verification
+    sha256: 0cecc90ab6babe93fc02f6edd3772b0cf8eb32bd41f3e6e23164b1cae340117b
+  - path: evidence/full-suite.txt
+    produced_by: verification
+    sha256: 82410895d4f8cf2774b62417cc96316162b5bda719b6677a1e4bea1cde9fa0bb
+  - path: evidence/hook-test-rerun.txt
+    produced_by: verification
+    sha256: a27e277f840ec61720328c7cad1a620963ee18a4d5adeea9a6f54a5056abd849
+  - path: evidence/phase-seal-test-hooks-enabled.txt
+    produced_by: verification
+    sha256: 1ab5158963e2bfbde37c9efcdba614afd1ca37133c60b194814bb3f765f45c64
+  - path: evidence/full-suite-hooks-enabled.txt
+    produced_by: verification
+    sha256: 5477fa6569f42446677a1452fe21dd3c57af0ddf90ffd66ff58d5c1a2f4043b4
+  - path: evidence/check.txt
+    produced_by: verification
+    sha256: 7598a39bec9638a414d8ceef749e48b6e36e9d7c5651073c02905debc32c5d3b

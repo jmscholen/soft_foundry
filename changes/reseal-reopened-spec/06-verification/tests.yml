@@ -1,0 +1,48 @@
+commit_sha: 8c535ee3d62355816ad070229ff736eb576b8317
+# `soft-foundry change size --phase verify`: no scope declared, whole repository.
+size: full_at_verify
+full_suite:
+  tree: bf22d69adb7ecd35f3d628f1da39471470a28f4b
+  command: env -u GIT_CONFIG_PARAMETERS -u GIT_CONFIG_COUNT -u GIT_CONFIG_KEY_0 -u GIT_CONFIG_VALUE_0 -u ANTHROPIC_API_KEY -u OPENAI_API_KEY -u XAI_API_KEY -u GROK_API_KEY -u GEMINI_API_KEY bundle exec rake test
+  outcome: passed
+# No path the repository profile lists under access_control is touched; no
+# protection field applies. No red_commit is recorded: the test and the fix
+# landed together in d0889ae, so there is no commit holding the test before
+# the code.
+checks:
+  - id: CHECK-001
+    kind: tests
+    command: env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY -u XAI_API_KEY -u GROK_API_KEY -u GEMINI_API_KEY ruby -Ilib -Itest test/reseal_reopened_spec_test.rb
+    result: pass
+    evidence: evidence/targeted-test.txt
+    criteria: [AC-001, AC-002]
+  - id: CHECK-002
+    kind: tests
+    command: env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY -u XAI_API_KEY -u GROK_API_KEY -u GEMINI_API_KEY bundle exec rake test   # session env left GIT_CONFIG_* set (core.hooksPath=/dev/null)
+    result: fail
+    evidence: evidence/full-suite.txt
+    criteria: []
+  - id: CHECK-003
+    kind: tests
+    command: env -u GIT_CONFIG_PARAMETERS -u GIT_CONFIG_COUNT -u GIT_CONFIG_KEY_0 -u GIT_CONFIG_VALUE_0 -u ANTHROPIC_API_KEY -u OPENAI_API_KEY -u XAI_API_KEY -u GROK_API_KEY -u GEMINI_API_KEY ruby -Ilib -Itest test/phase_seal_test.rb
+    result: pass
+    evidence: evidence/phase-seal-test-hooks-enabled.txt
+    criteria: []
+  - id: CHECK-004
+    kind: tests
+    command: env -u GIT_CONFIG_PARAMETERS -u GIT_CONFIG_COUNT -u GIT_CONFIG_KEY_0 -u GIT_CONFIG_VALUE_0 -u ANTHROPIC_API_KEY -u OPENAI_API_KEY -u XAI_API_KEY -u GROK_API_KEY -u GEMINI_API_KEY bundle exec rake test
+    result: pass
+    evidence: evidence/full-suite-hooks-enabled.txt
+    criteria: [AC-003]
+  - id: CHECK-005
+    kind: custom
+    command: ruby -Ilib exe/soft-foundry check
+    result: pass
+    evidence: evidence/check.txt
+    criteria: []
+  - id: CHECK-006
+    kind: static_analysis
+    command: ruby -wc lib/soft_foundry/gate.rb
+    result: pass
+    evidence: evidence/check.txt
+    criteria: []

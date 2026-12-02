@@ -1,0 +1,16 @@
+requirements:
+  - id: REQ-001
+    category: functional
+    statement: After `phase reopen specify` and edits under 02-specification/, `phase seal specify` succeeds and its commit is the new specification lock.
+    rationale: The documented requirement-change path ("rerun the specification phase") was unreachable.
+    source: 00-intake/request.md
+  - id: REQ-002
+    category: security
+    statement: Without a reopening that reset specify since the lock, any change under 02-specification/ other than handoff.yml fails the lock, including when only a later phase was reopened.
+    rationale: The lock must stay lock-and-detect.
+    source: 00-intake/request.md
+  - id: REQ-003
+    category: functional
+    statement: After the re-seal, a further edit without a new reopening fails the lock.
+    rationale: The relaxation lasts only until the requirement change is recorded.
+    source: 00-intake/request.md

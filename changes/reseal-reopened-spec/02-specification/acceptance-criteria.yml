@@ -1,0 +1,23 @@
+criteria:
+  - id: AC-001
+    tier: must
+    requirements: [REQ-001, REQ-003]
+    given: a sealed specification
+    when: specify is reopened, requirements.yml is edited, the handoff is completed and `phase seal specify` runs; then requirements.yml is edited again
+    then: the seal exits 0 and makes a new commit, the lock check names that commit and passes, and the second edit fails the lock
+    verified_by: [test/reseal_reopened_spec_test.rb]
+  - id: AC-002
+    tier: must
+    requirements: [REQ-002]
+    given: a sealed specification
+    when: requirements.yml is edited with no reopening, and separately after a reopening of plan only
+    then: the lock check fails in both cases
+    verified_by: [test/reseal_reopened_spec_test.rb]
+  - id: AC-003
+    tier: should
+    requirements: [REQ-001, REQ-002, REQ-003]
+    given: the full test suite
+    when: it runs with the fix
+    then: every existing test passes
+    verified_by: []
+person_checks: []

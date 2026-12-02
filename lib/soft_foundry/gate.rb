@@ -556,6 +556,14 @@ module SoftFoundry
       prefix = "changes/#{@record.slug}/#{phase.output}/"
       changed = @git.changed_since(lock).select { |p| p.start_with?(prefix) && p != "#{prefix}handoff.yml" }
       return Check.new("specification locked", :pass, "locked at #{lock[0, 12]}, the commit that recorded it") if changed.empty?
+      # A reopening of specify since the lock is the recorded requirement
+      # change. Without this the seal that would move the lock was refused,
+      # because the gate runs before that seal commits (change
+      # reseal-reopened-spec). The new seal becomes the lock, and the
+      # reopening names a commit older than it, so the lock holds again.
+      if @record.reopened_since?(phase, lock, git: @git)
+        return Check.new("specification locked", :warn, "re-recording after a reopening of specify since the lock at #{lock[0, 12]}: #{changed.first(5).join(', ')}#{changed.size > 5 ? ' …' : ''}; the next seal becomes the lock and every commit-bound phase is stale")
+      end
       Check.new("specification locked", :fail, "changed since the specification was recorded at #{lock[0, 12]}: #{changed.first(5).join(', ')}#{changed.size > 5 ? ' …' : ''}; a specification change after the lock is a recorded requirement change: rerun the specification phase (its handoff re-binds the lock), after which every commit-bound phase is stale and must be redone against the new criteria")
     end
 
