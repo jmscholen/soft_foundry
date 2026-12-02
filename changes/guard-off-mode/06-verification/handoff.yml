@@ -1,28 +1,15 @@
 ---
 phase: 06-verification
 skill: verification
-status: complete
-commit_sha: '085de48f2392c66e972aba390b17d40aaaa40ff9'
-started_at: '2026-12-02T02:06:33Z'
-completed_at: '2026-12-02T02:24:34Z'
+status: pending
+commit_sha:
+started_at:
+completed_at:
 resolved_model:
   profile: reasoning_high
   provider: anthropic
   model: claude-fable-5-1
-outputs:
-- results.md
-- tests.yml
-- evidence/manifest.yml
-- evidence/full-suite.log
-- evidence/guard-off-mode-test.log
-- evidence/red-commit-run.log
-- evidence/guard-existing-tests.log
-- evidence/check.log
-- evidence/eval.log
-- evidence/ci.log
-- evidence/live-hook-check.rb
-- evidence/live-hook-check.log
-- evidence/syntax-check.log
+outputs: []
 blocking: []
 findings:
 - id: VER-001
@@ -53,26 +40,8 @@ findings:
     off override until a guard --after clears it. Documented, not covered by a test
     in this change.
 next: quality
-notes: 'Fresh session started by soft-foundry phase run verify. Size full_at_verify;
-  the full suite (985 runs, 0 failures) is recorded under full_suite in tests.yml
-  for tree d3299c8. RED 254da63 confirmed against git and by running the test file
-  on its tree (4 of 5 fail there). Guard limitation recorded: the runtime guard refused
-  a Write to the session scratchpad (outside the repository), so the live-check script
-  lives under evidence/; Bash, checked against deny sets only, was used to extract
-  a git archive of the RED commit into the scratchpad and run the tests there, which
-  read repository history and wrote only a temporary directory. The guard also refused
-  one Bash command on the shell_paths glob heuristic (VER-003); it was rewritten without
-  glob characters. SOFT_FOUNDRY_PHASE was present in the environment throughout; the
-  test helper clears it, the live check cleared it per subprocess, and check, eval
-  and ci passed with it set.'
+notes: |-
+  Fresh session started by soft-foundry phase run verify. Size full_at_verify; the full suite (985 runs, 0 failures) is recorded under full_suite in tests.yml for tree d3299c8. RED 254da63 confirmed against git and by running the test file on its tree (4 of 5 fail there). Guard limitation recorded: the runtime guard refused a Write to the session scratchpad (outside the repository), so the live-check script lives under evidence/; Bash, checked against deny sets only, was used to extract a git archive of the RED commit into the scratchpad and run the tests there, which read repository history and wrote only a temporary directory. The guard also refused one Bash command on the shell_paths glob heuristic (VER-003); it was rewritten without glob characters. SOFT_FOUNDRY_PHASE was present in the environment throughout; the test helper clears it, the live check cleared it per subprocess, and check, eval and ci passed with it set.
+  reopened 2026-12-02T03:01:15Z (manual): evidence files kept for reference; rerun this phase (Review REV-GOM-001 (blocking) and REV-GOM-002: one shared baseline is trusted by a call that did not write it)
 executed_by:
-  runner: soft-foundry phase run
-  shell: claude
-  fresh_context: true
-  started_at: '2026-12-02T02:06:33Z'
-  finished_at: '2026-12-02T02:25:48Z'
-  exit_status: 0
-  previous_phase: verify
-  session_id: 68512fb9-eaa9-4845-bea4-1eed0bc453dd
-  cwd: "/home/user/soft_foundry"
 branch_resolved: true

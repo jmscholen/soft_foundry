@@ -1,26 +1,15 @@
 ---
 phase: 13-review
 skill: review
-status: complete
-commit_sha: b899124a6eea21859b854323ccdb134a0f8f8230
-started_at: '2026-12-02T02:46:05Z'
-completed_at: '2026-12-02T02:58:30Z'
+status: pending
+commit_sha:
+started_at:
+completed_at:
 resolved_model:
   profile: reasoning_high
   provider: anthropic
   model: claude-fable-5-1
-outputs:
-- functional.md
-- architecture.md
-- security.md
-- accessibility.md
-- policy-conformance.md
-- infrastructure.md
-- operations.md
-- consolidated.md
-- evidence/manifest.yml
-- evidence/review-probe.rb
-- evidence/review-probe.log
+outputs: []
 blocking: []
 findings:
 - id: REV-GOM-001
@@ -105,29 +94,8 @@ findings:
     the sentence is the session''s assumption, not an alteration of the record. Judgment
     should read the handoff.'
 next: remediate
-notes: 'Fresh session started by soft-foundry phase run review; resolved model anthropic
-  claude-fable-5-1, the same provider as implementation (claude-opus-5-5), which prefer_different_provider_from
-  advises. Code unchanged since the verification (085de48) and attack (e6511e9) commits
-  (git diff on lib, exe, test empty); every verification and attack evidence artifact
-  re-hashed and matching its manifest. The new test file was run on this tree (5 runs,
-  39 assertions, 0 failures). Independent probe evidence/review-probe.rb (four cases
-  in throwaway repositories, synthetic data) reproduced REV-GOM-001 and REV-GOM-002
-  and confirmed two controls (block-mode overlap quiet; legacy baseline restored against).
-  Code-quality phase not run (quality gate off), so design and clarity are carried
-  in architecture.md and functional.md. Guard limitation recorded: one Bash command
-  naming .ai/policies was refused by the pre-call hook, correctly; the rules and the
-  policy header were read with the Read tool instead. Blocking finding REV-GOM-001
-  sends the change to remediation under transitions.review.on_blocking_findings; ATTACK-F2,
-  ATTACK-F3 and the accepted residual ATTACK-F1 remain open as the attack phase recorded
-  them.'
+notes: |-
+  Fresh session started by soft-foundry phase run review; resolved model anthropic claude-fable-5-1, the same provider as implementation (claude-opus-5-5), which prefer_different_provider_from advises. Code unchanged since the verification (085de48) and attack (e6511e9) commits (git diff on lib, exe, test empty); every verification and attack evidence artifact re-hashed and matching its manifest. The new test file was run on this tree (5 runs, 39 assertions, 0 failures). Independent probe evidence/review-probe.rb (four cases in throwaway repositories, synthetic data) reproduced REV-GOM-001 and REV-GOM-002 and confirmed two controls (block-mode overlap quiet; legacy baseline restored against). Code-quality phase not run (quality gate off), so design and clarity are carried in architecture.md and functional.md. Guard limitation recorded: one Bash command naming .ai/policies was refused by the pre-call hook, correctly; the rules and the policy header were read with the Read tool instead. Blocking finding REV-GOM-001 sends the change to remediation under transitions.review.on_blocking_findings; ATTACK-F2, ATTACK-F3 and the accepted residual ATTACK-F1 remain open as the attack phase recorded them.
+  reopened 2026-12-02T03:01:15Z (manual): evidence files kept for reference; rerun this phase (Review REV-GOM-001 (blocking) and REV-GOM-002: one shared baseline is trusted by a call that did not write it)
 executed_by:
-  runner: soft-foundry phase run
-  shell: claude
-  fresh_context: true
-  started_at: '2026-12-02T02:46:05Z'
-  finished_at: '2026-12-02T02:59:08Z'
-  exit_status: 0
-  previous_phase: review
-  session_id: eb30602f-a327-4333-89ef-b9c09fdeae45
-  cwd: "/home/user/soft_foundry"
 branch_resolved: true

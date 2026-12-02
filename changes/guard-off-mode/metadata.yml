@@ -10,7 +10,7 @@ type: fix
 risk: medium
 track: light
 status: in_progress
-current_phase: judge
+current_phase: remediate
 created_at: 2026-12-02 01:52:31.000000000 Z
 scope: []
 surfaces:
@@ -38,7 +38,39 @@ human_decisions:
     agent.
 vetted:
 reopenings: []
-phase_reopenings: []
+phase_reopenings:
+- at: '2026-12-02T03:01:15Z'
+  phase: remediate
+  reset:
+  - verify
+  - attack
+  - document
+  - review
+  from_commit: 3daa3bde358df2ac7e2286789bfd4fa931b27388
+  reason: 'Review REV-GOM-001 (blocking) and REV-GOM-002: one shared baseline is trusted
+    by a call that did not write it'
+  source: manual
+  previous:
+    verify:
+      status: complete
+      commit_sha: '085de48f2392c66e972aba390b17d40aaaa40ff9'
+      completed_at: '2026-12-02T02:24:34Z'
+      session_id: 68512fb9-eaa9-4845-bea4-1eed0bc453dd
+    attack:
+      status: complete
+      commit_sha: e6511e9c5f73e2d3d622fccbb4606ca701cadd9d
+      completed_at: '2026-12-02T02:38:04Z'
+      session_id: c5a66a77-f5d3-45a2-8f78-edb3c8e09a3b
+    document:
+      status: complete
+      commit_sha: 4e28fe55bb50215092d386c9a35e540f33bb4c16
+      completed_at: '2026-12-02T02:44:36Z'
+      session_id: 604e0c5e-e1d3-4d11-b5ce-85a65b476210
+    review:
+      status: complete
+      commit_sha: b899124a6eea21859b854323ccdb134a0f8f8230
+      completed_at: '2026-12-02T02:58:30Z'
+      session_id: eb30602f-a327-4333-89ef-b9c09fdeae45
 skipped_phases: []
 run_phases:
 - attack
