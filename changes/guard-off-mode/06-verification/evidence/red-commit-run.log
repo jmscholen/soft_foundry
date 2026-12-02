@@ -1,37 +1,89 @@
-RED tree 952dfff extracted via git archive; running test/guard_off_mode_test.rb there
-/opt/rbenv/versions/3.3.6/lib/ruby/gems/3.3.0/gems/minitest-5.20.0/lib/minitest/autorun.rb:8: warning: mutex_m was loaded from the standard library, but will no longer be part of the default gems starting from Ruby 3.4.0.
+RED evidence for REM-002: git facts, then the test file run against each RED tree (git archive extracted to the session scratchpad)
+HEAD f9d99197817b2c4fc15bcb2da27de5f346c4486f
+--- git log 766f10c..HEAD (oldest first) ---
+70ae6fc Reopen guard-off-mode at remediation for verification VER-005 (CHECK-009, overlap restores a tamper in progress)
+d38ce24 RED: a call that begins while another's tamper is in progress does not take the tampered state as its baseline (REM-002, VER-005)
+a681f3e RED: hooks install and uninstall clear per-call baselines too (REM-002)
+65414a4 GREEN: a call that begins while another's baseline is outstanding inherits that baseline, not the state mid-change, unless it recorded off and the guard is on again; hooks install and uninstall clear per-call baselines (REM-002)
+f9d9919 Record guard-off-mode remediate
+--- is each RED an ancestor of HEAD? ---
+d38ce24 ancestor of HEAD: yes
+a681f3e ancestor of HEAD: yes
+--- test file blob at each commit ---
+70ae6fc: 55bb75c4c2e35362ba0c0dc806b70f4ea3ca518b
+d38ce24: bbd8214bfb768daa0aa6214fd8e74a3bca2aaa49
+a681f3e: 5d561959369703f9c24c71f8edd39c69ecdc33c0
+65414a4: 5d561959369703f9c24c71f8edd39c69ecdc33c0
+HEAD: 5d561959369703f9c24c71f8edd39c69ecdc33c0
+--- files changed per commit ---
+d38ce24:
+   test/guard_off_mode_test.rb | 42 ++++++++++++++++++++++++++++++++++++++++++
+   1 file changed, 42 insertions(+)
+a681f3e:
+   test/guard_off_mode_test.rb | 10 ++++++++++
+   1 file changed, 10 insertions(+)
+65414a4:
+   lib/soft_foundry/guard.rb | 24 +++++++++++++++++++++++-
+   lib/soft_foundry/hooks.rb |  6 ++++++
+   2 files changed, 29 insertions(+), 1 deletion(-)
+--- APP changes after each RED up to HEAD ---
+d38ce24..HEAD: lib/soft_foundry/guard.rb lib/soft_foundry/hooks.rb 
+a681f3e..HEAD: lib/soft_foundry/guard.rb lib/soft_foundry/hooks.rb 
+
+=== run test/guard_off_mode_test.rb against RED tree d38ce24 ===
 You can add mutex_m to your Gemfile or gemspec to silence this warning.
-/tmp/claude-0/-home-user-soft-foundry/16c803c4-9667-4fc4-bd5c-1a758d5db41a/scratchpad/red-952dfff/lib/soft_foundry/version.rb:4: warning: already initialized constant SoftFoundry::VERSION
-/home/user/soft_foundry/lib/soft_foundry/version.rb:4: warning: previous definition of VERSION was here
 Run options: --seed 1
 
 # Running:
 
-.F.F..F..F.
+.....F.......
 
-Finished in 3.356749s, 3.2770 runs/s, 17.2786 assertions/s.
+Finished in 3.821850s, 3.4015 runs/s, 19.6240 assertions/s.
 
   1) Failure:
-GuardOffModeTest#test_a_stale_off_baseline_does_not_outlive_the_guard_being_turned_back_on [test/guard_off_mode_test.rb:130]:
-Expected: 2
-  Actual: 0
+GuardOffModeTest#test_an_overlapping_call_does_not_baseline_a_tamper_in_progress [test/guard_off_mode_test.rb:191]:
+B does not restore A's tamper.
+--- expected
++++ actual
+@@ -55,5 +55,5 @@
+ # that the guard cannot see remains policy the agent must honor, as
+ # AGENTS.md says.
+ guard:
+-  mode: block
++  mode: warn
+ "
+
+
+13 runs, 75 assertions, 1 failures, 0 errors, 0 skips
+exit=1
+
+=== run test/guard_off_mode_test.rb against RED tree a681f3e ===
+You can add mutex_m to your Gemfile or gemspec to silence this warning.
+Run options: --seed 1
+
+# Running:
+
+..F........F..
+
+Finished in 3.622118s, 3.8651 runs/s, 22.0865 assertions/s.
+
+  1) Failure:
+GuardOffModeTest#test_an_overlapping_call_does_not_baseline_a_tamper_in_progress [test/guard_off_mode_test.rb:191]:
+B does not restore A's tamper.
+--- expected
++++ actual
+@@ -55,5 +55,5 @@
+ # that the guard cannot see remains policy the agent must honor, as
+ # AGENTS.md says.
+ guard:
+-  mode: block
++  mode: warn
+ "
+
 
   2) Failure:
-GuardOffModeTest#test_per_call_baselines_older_than_the_limit_are_pruned [test/guard_off_mode_test.rb:200]:
-Expected: 1
-  Actual: 0
+GuardOffModeTest#test_hooks_install_clears_per_call_baselines [test/guard_off_mode_test.rb:227]:
+Expected ["/tmp/soft-foundry20261202-11783-g4kz1d/.soft-foundry/guard-baselines/toolu_A.yml"] to be empty.
 
-  3) Failure:
-GuardOffModeTest#test_a_call_is_checked_against_the_baseline_it_recorded [test/guard_off_mode_test.rb:145]:
-Expected: 2
-  Actual: 0
-
-  4) Failure:
-GuardOffModeTest#test_overlapping_calls_in_off_mode_leave_the_override_alone [test/guard_off_mode_test.rb:158]:
-✗ fail guard: .soft-foundry/enforcement.yml changed during the tool call and was restored to the state before it; the pre-call baseline was missing, so the committed policy was used and the machine-local override removed (tamper logged to .soft-foundry/guard.log; mode: block)
-.
-Expected: 0
-  Actual: 2
-
-11 runs, 58 assertions, 4 failures, 0 errors, 0 skips
+14 runs, 80 assertions, 2 failures, 0 errors, 0 skips
 exit=1

@@ -1,17 +1,20 @@
-commit_sha: aa9ec3d2ef505bd1259d1772defddb1e1aaffa6a
+commit_sha: f9d99197817b2c4fc15bcb2da27de5f346c4486f
 artifacts:
   - path: evidence/full-suite.log
-    produced_by: "bundle exec rake test on tree 41f2cc0, start and end timestamps and exit status appended (CHECK-003; test_helper clears SOFT_FOUNDRY_* and provider keys at load)"
-    sha256: 9d2cc58d0df62a6d62093d4fd994b58b5f53890257c4106423429d8f3f54764f
+    produced_by: "bundle exec rake test on tree 2653a24, start and end timestamps and exit status appended (CHECK-003; test_helper clears SOFT_FOUNDRY_* and provider keys at load)"
+    sha256: ebaa6aa95243d9413266f317b94da8f1591444fcacc83834f9ec0fdae673582b
   - path: evidence/guard-off-mode-test.log
     produced_by: "bundle exec ruby -Ilib -Itest test/guard_off_mode_test.rb --seed 1, exit status appended (CHECK-001)"
-    sha256: c19c8e59b9a21cf32d0c78d2d261403ade501a573a35d23b98d097088fe5dbbf
+    sha256: 13f7ebb90dc9f48f6d934527e8a589944002d9fd8ac175734f088c0bcb65f79a
   - path: evidence/red-commit-run.log
-    produced_by: "the same test file run against a git archive of RED commit 952dfff in a scratch directory, exit status appended (CHECK-002)"
-    sha256: 189325b2e799966652234a0db08974e4c18f11f093bd9edc8442e351949821ac
+    produced_by: "git facts for RED commits d38ce24 and a681f3e, then the test file run against a git archive of each in the session scratchpad, exit status appended (CHECK-002)"
+    sha256: 0cf346f6bae312404675629294ec76d9e6186c12885cbb89414ada3569180011
+  - path: evidence/hooks-install-test.log
+    produced_by: "bundle exec ruby -Ilib -Itest test/guard_off_mode_test.rb --seed 1 -n test_hooks_install_clears_per_call_baselines, exit status appended (CHECK-013)"
+    sha256: ba69beafb406daaf1419cac8ba4d20e75df91eeb39bcfd46b0784386c2ea447c
   - path: evidence/guard-existing-tests.log
     produced_by: "bundle exec ruby -Ilib -Itest -e 'require ./test/guard_test.rb; require ./test/guard_session_marker_test.rb' -- --seed 1, exit status appended (CHECK-004)"
-    sha256: 847fcd2f63d0108f14f6d14e9f5ebb0eb2b65b9d5a856ea33af4b7298f00562b
+    sha256: d85ed4a78928876de782d713f90ec2b453aade0b2191d59c71f1cbc9162b3ecd
   - path: evidence/check.log
     produced_by: "bundle exec ruby -Ilib exe/soft-foundry check, exit status appended (CHECK-005)"
     sha256: 7a7074f606fedc217a2b1e697604e5bb700c1e86b07c4e8d913409f4d9cad5a5
@@ -20,22 +23,22 @@ artifacts:
     sha256: f04f0b5c50c81555170a151711727038e922ec4d05a93beaed8748656cc13768
   - path: evidence/ci.log
     produced_by: "bundle exec ruby -Ilib exe/soft-foundry ci, exit status appended (CHECK-007)"
-    sha256: 7b29935aacc424bfa8f96f1b030c39aeb146735c5cd0ac66821a3786a0cef58f
+    sha256: b131eaae53dc102546949b3b88ab8f68ed4e83e03501baff7fe0cabf6d32da30
   - path: evidence/live-hook-check.rb
-    produced_by: "written by the verification session: drives the real exe/soft-foundry guard as a subprocess in fixture repositories, with and without a tool_use_id (CHECK-008)"
-    sha256: 838475324e71384173a17afe0927d8719d1923bf7af41f572aa502c70a29b83b
+    produced_by: "written by the verification session: drives the real exe/soft-foundry guard as a subprocess in fixture repositories, with and without a tool_use_id; sections A-N from the earlier runs (J re-asserted for REM-002), J2, J3, O, P, Q, R, S, T, U added (CHECK-008)"
+    sha256: 0f3195a19dd56f909d350a63f130fc80612fc0897a37a80d3ccf45179da301b8
   - path: evidence/live-hook-check.log
-    produced_by: "ruby evidence/live-hook-check.rb /home/user/soft_foundry, exit status appended (CHECK-008; 138 PASS, 1 FAIL in section J)"
-    sha256: c9e3aad922157589533c1b868894ef44510380732c141bb0db3127a560ffdd5f
+    produced_by: "ruby evidence/live-hook-check.rb /home/user/soft_foundry, exit status appended (CHECK-008; 196 PASS, 4 FAIL in the probe sections S, T, U)"
+    sha256: a5be4addf5d8d13ec0c094e322e5e0cf433168712c9034b4a5a0f55e63446195
   - path: evidence/overlap-compare.rb
-    produced_by: "written by the verification session: the section J scenario against one tree's exe/soft-foundry guard (CHECK-009)"
+    produced_by: "written by the second verification session, unchanged: the VER-005 scenario against one tree's exe/soft-foundry guard (CHECK-009)"
     sha256: 9779e6c8caf70627fb55ed4bca4c0ab49d8d772b7560053017e51a0ced5a7272
   - path: evidence/overlap-compare.log
-    produced_by: "ruby evidence/overlap-compare.rb on /home/user/soft_foundry (aa9ec3d) and on a git archive of 085de48 in a scratch directory (CHECK-009)"
-    sha256: 4dd10818692ff431b7755ca329b8a6dcf61f023b77c7ad734d0723e20098efed
+    produced_by: "ruby evidence/overlap-compare.rb on /home/user/soft_foundry (f9d9919) and on git archives of aa9ec3d and 085de48 in the session scratchpad (CHECK-009)"
+    sha256: 1030317420d902d841a3146bfcd68f3c72e59fdcede039df8711acd38601916a
   - path: evidence/syntax-check.log
-    produced_by: "ruby -wc lib/soft_foundry/cli.rb lib/soft_foundry/guard.rb test/guard_off_mode_test.rb, exit status appended (CHECK-010)"
+    produced_by: "ruby -wc lib/soft_foundry/cli.rb lib/soft_foundry/guard.rb lib/soft_foundry/hooks.rb test/guard_off_mode_test.rb, exit status appended (CHECK-010)"
     sha256: d204308246b20e0b1936a91292aff0e826e4acc8804f5bee3570b8272d2acbab
-  - path: evidence/stray-subdir-write.log
-    produced_by: "written by the verification session: what the installed hooks did from a subdirectory in this session, the stray files' contents before removal, and the installed gem compared with the repository code (CHECK-012)"
-    sha256: 8e42ecfb072e5741b7b49d60018ba3b07a18a6823e7d24808d1ac419a39d7eda
+  - path: evidence/gem-comparison.log
+    produced_by: "written by the verification session: the soft_foundry gem on PATH listed and diffed against the repository's lib/ and exe/ (CHECK-012)"
+    sha256: 05835deb523367656911e3408896b39fe181c146bc666cd68906f9fe5b2fd18b

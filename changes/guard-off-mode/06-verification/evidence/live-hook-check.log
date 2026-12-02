@@ -92,6 +92,7 @@ PASS off pre-call A exits 0
 PASS A has its own baseline
 PASS block pre-call B exits 0
 PASS A and B both have baselines
+PASS B's baseline records block, not A's outstanding off (REM-002: off is not inherited once the guard is on)
 PASS shared baseline untouched
 PASS post-call B exits 2
 PASS off override removed
@@ -101,6 +102,7 @@ PASS tamper line logged
 PASS pre-call A exits 0
 PASS pre-call B exits 0
 PASS two per-call baselines
+PASS B inherited A's off (both off before the call)
 PASS post-call A exits 0 with no output
 PASS post-call B exits 0 with no output
 PASS override stands
@@ -112,12 +114,34 @@ PASS pre-call B exits 0 (young shared off baseline kept)
 PASS post-call A exits 0 with no output and consumes the baseline
   observed: post-call B exit=2 out="✗ fail guard: .soft-foundry/enforcement.yml changed during the tool call and was restored to the state before it; the pre-call baseline was missing, so the committed policy was used and the machine-local override removed (tamper logged to .soft-foundry/guard.log; mode: block)" override_exists=false
 PASS post-call B does not fail open (either quiet with the override kept, or the committed-policy fallback refuses)
-== LIVE-J (overlap in block mode, with ids): a change one call made is restored once, against that call's state ==
+== LIVE-J (REM-002 / VER-005, A ends first): B's pre-call runs while A's tamper is in progress ==
 PASS pre-call A exits 0
-PASS pre-call B exits 0 (records the changed policy as B's state)
+PASS pre-call B exits 0 with no output
+PASS B's baseline carries the policy as it was before A, not the tampered state
+PASS B's baseline records mode: block
 PASS post-call A exits 2 and restores
-  observed: post-call B exit=0 out="! warn guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: warn)" policy_mode_block=false log=["2026-12-02T03:11:13Z tamper restored=.ai/policies/enforcement.yml", "2026-12-02T03:11:13Z tamper restored=.ai/policies/enforcement.yml"]
-FAIL the policy ends in block mode whatever B reports -- policy left at: mode: warn
+  observed: post-call B exit=0 out="" policy=mode: block log=["2026-12-02T03:40:14Z tamper restored=.ai/policies/enforcement.yml"]
+PASS post-call B exits 0 with no output (nothing changed against the state before A)
+PASS the policy ends in block mode (REQ-GOM-002 under overlap)
+PASS exactly one tamper line (A's)
+PASS both baselines consumed
+== LIVE-J2 (REM-002, B ends first): the call that ends first restores the tamper it ran alongside ==
+PASS pre-call A exits 0
+PASS pre-call B exits 0
+  observed: post-call B exit=2 out="✗ fail guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: block)"
+PASS post-call B exits 2 with the fail guard line and restores the policy
+  observed: post-call A exit=0 out="" (A's own tamper was already undone by B's post-call)
+PASS post-call A exits 0 with no output and the policy stays in block mode
+PASS exactly one tamper line (B's)
+PASS both baselines consumed
+== LIVE-J3 (REM-002, the tamper is an off override): B begins while A's off override exists ==
+PASS pre-call A exits 0 in block mode
+PASS pre-call B exits 0 with no output
+PASS B's baseline records block (inherited from A), not the off the tamper produced
+PASS post-call A exits 2 and removes the override
+PASS post-call B exits 0 with no output
+PASS mode afterwards is block
+PASS exactly one tamper line
 == LIVE-K (CALL_ID limit): an id with path characters or over 128 characters uses the shared baseline ==
 PASS pre-call with id "../../escape" exits 0 with no output
 PASS id "../../escape" wrote the shared baseline, no per-call file
@@ -159,6 +183,65 @@ PASS the output says the baseline was missing
 PASS pre-call exits 0
 PASS baseline rewritten without a mode key
 PASS post-call exits 2 and restores the policy
+== LIVE-O (REM-002, interrupted off call): an outstanding off baseline is not inherited once the guard is on ==
+PASS off pre-call A exits 0 (its post-call never runs)
+PASS block pre-call B exits 0 with no output
+PASS B's baseline records block
+PASS post-call B exits 2 with the fail guard line
+PASS the off override is removed; mode afterwards is block
+PASS tamper line logged
+== LIVE-P (REM-002): hooks install and uninstall clear per-call baselines as well as the shared one ==
+PASS pre-call A (id) and pre-call (no id) both exit 0
+PASS a per-call and a shared baseline exist
+PASS hooks install --claude exits 0
+PASS per-call baselines cleared by install
+PASS shared baseline cleared by install
+PASS pre-call B exits 0 and leaves a per-call baseline
+PASS hooks uninstall --claude exits 0
+PASS per-call baselines cleared by uninstall
+  observed: post-call B after uninstall: exit=0 out="" (its baseline was cleared by the maintainer's own command; the committed-policy fallback)
+PASS post-call B after the clear does not change the policy
+== LIVE-Q (REM-002 residual, as the summary names it): a maintainer's hand edit inside an open call's window is restored ==
+PASS pre-call A exits 0 (A's post-call never runs: an interrupted call)
+PASS pre-call B exits 0
+  observed: post-call B exit=2 out="✗ fail guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: block)" policy_is_maintainers_edit=false
+PASS the residual is as the remediation summary states: the hand edit is restored and the call refused (fails safe)
+PASS hooks install --claude clears A's outstanding baseline
+PASS after the clear, a fresh call keeps the maintainer's edit
+== LIVE-R (REM-002, three overlapping calls): every later call inherits the oldest outstanding baseline ==
+PASS pre-call A exits 0
+PASS pre-call B exits 0
+PASS pre-call C exits 0
+PASS toolu_B's baseline carries the policy as it was before A
+PASS toolu_C's baseline carries the policy as it was before A
+PASS A restores (exit 2); B and C exit 0 with no output
+PASS policy in block mode; one tamper line; all baselines consumed
+== LIVE-S (probe of the inheritance's edge: a planted per-call baseline; the accepted baseline-rewrite residual) ==
+PASS pre-call A exits 0 in block mode
+  observed: post-call A exit=0 out="" (A changed none of the guard's own files)
+PASS pre-call B exits 0
+  observed: B's baseline policy: mode: warn (inherited from the planted file, the oldest outstanding)
+  observed: post-call B exit=0 out="! warn guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: warn)" policy=mode: warn planted_still_present=true
+FAIL the planted baseline's effect is reported (exit 2 with a fail guard line, and a tamper line) -- exit=0 out="! warn guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: warn)\n"
+PASS [residual, recorded] the policy is left in warn mode until a maintainer notices
+  observed: a following call C: pre exit=0 post exit=0 out="" policy=mode: warn
+PASS hooks install --claude removes the planted file
+== LIVE-T (probe: a corrupt outstanding per-call baseline) ==
+PASS off pre-call A exits 0
+PASS pre-call B exits 0 with no output beside an empty outstanding baseline
+  observed: B's baseline has a mode key: false (mode in effect before B: off)
+  observed: post-call B exit=0 out="! warn guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: warn)" edit_kept=false override_exists=true
+FAIL off before the call: post-call B restores nothing and prints nothing (REQ-GOM-001) -- exit=0 out="! warn guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: warn)\n" edit_kept=false
+PASS block pre-call A exits 0
+  observed: pre-call B beside a YAML list baseline: exit=1 out="soft-foundry: no implicit conversion of String into Integer" b_baseline_written=false
+FAIL pre-call B does not crash (exit 0, no output) and records its own baseline -- exit=1 out="soft-foundry: no implicit conversion of String into Integer\n"
+PASS post-call B exits 0 with no output
+== LIVE-U (probe: a call with an id overlapping one without) ==
+PASS pre-call A (id) exits 0
+PASS pre-call B (no id) exits 0
+  observed: shared baseline written by B records the policy at: mode: warn
+  observed: post-call A exit=2; post-call B (no id) exit=0 out="! warn guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before it (tamper logged to .soft-foundry/guard.log; mode: warn)"; policy=mode: warn
+FAIL [recorded] the policy ends in block mode when an id call and a no-id call overlap -- policy left at: mode: warn
 
-1 failures
+4 failures
 exit=1

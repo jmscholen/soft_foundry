@@ -1,0 +1,15 @@
+Installed gem on this machine compared with the repository code at HEAD f9d99197817b2c4fc15bcb2da27de5f346c4486f (CHECK-012 follow-up: REM-002 says the gem was rebuilt from this branch)
+command -v soft-foundry: /opt/rbenv/bin/soft-foundry
+gem list: soft_foundry (0.24.0)
+gem dir: /opt/rbenv/versions/3.3.6/lib/ruby/gems/3.3.0/gems/soft_foundry-0.24.0
+-rw-r--r-- 1 root root 106766 2026-12-02 03:31:21.395132394 +0000 /opt/rbenv/versions/3.3.6/lib/ruby/gems/3.3.0/gems/soft_foundry-0.24.0/lib/soft_foundry/cli.rb
+-rw-r--r-- 1 root root  29513 2026-12-02 03:31:21.397246603 +0000 /opt/rbenv/versions/3.3.6/lib/ruby/gems/3.3.0/gems/soft_foundry-0.24.0/lib/soft_foundry/guard.rb
+-rw-r--r-- 1 root root  13506 2026-12-02 03:31:21.397750988 +0000 /opt/rbenv/versions/3.3.6/lib/ruby/gems/3.3.0/gems/soft_foundry-0.24.0/lib/soft_foundry/hooks.rb
+--- diff gem lib/ vs repository lib/ (empty means identical) ---
+lib identical
+--- diff gem exe/ vs repository exe/ ---
+exe identical
+--- gem guard.rb markers ---
+2
+201:    def record_baseline!(mode: nil, call_id: nil, now: Time.now)
+254:    def check_after!(call_id: nil, now: Time.now)

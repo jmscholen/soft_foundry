@@ -6,7 +6,7 @@ Run options: --seed 1
 
 ...........................
 
-Finished in 12.463940s, 2.1662 runs/s, 13.3987 assertions/s.
+Finished in 16.073222s, 1.6798 runs/s, 10.3900 assertions/s.
 
 27 runs, 167 assertions, 0 failures, 0 errors, 0 skips
 exit=0

@@ -4,9 +4,9 @@ Run options: --seed 1
 
 # Running:
 
-...........
+..............
 
-Finished in 3.249751s, 3.3849 runs/s, 21.5401 assertions/s.
+Finished in 5.100047s, 2.7451 runs/s, 16.6665 assertions/s.
 
-11 runs, 70 assertions, 0 failures, 0 errors, 0 skips
+14 runs, 85 assertions, 0 failures, 0 errors, 0 skips
 exit=0

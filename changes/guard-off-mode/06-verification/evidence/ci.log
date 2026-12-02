@@ -79,7 +79,7 @@ change guard-off-mode
   ✓ pass no placeholders
   ✓ pass no blocking conditions
   ✓ pass commit_sha recorded: bd75f131c497785d35add0cdb11448d06f0f53e0
-  ✓ pass commit lineage: reaches HEAD aa9ec3d2ef50; recorded with this commit_sha
+  ✓ pass commit lineage: reaches HEAD f9d99197817b; recorded with this commit_sha
   ✓ pass completed_at recorded: 2026-12-02T01:53:04Z
   ✓ pass predecessor complete: first phase
   ✓ pass content clean
@@ -90,7 +90,7 @@ change guard-off-mode
   ✓ pass no placeholders
   ✓ pass no blocking conditions
   ✓ pass commit_sha recorded: 4edab019da9de92f874e2e0854509c0ff5cb7070
-  ✓ pass commit lineage: descends from 00-intake at bd75f131c497; reaches HEAD aa9ec3d2ef50; recorded with this commit_sha
+  ✓ pass commit lineage: descends from 00-intake at bd75f131c497; reaches HEAD f9d99197817b; recorded with this commit_sha
   ✓ pass completed_at recorded: 2026-12-02T02:04:39Z
   ✓ pass predecessor complete: 00-intake
   ✓ pass specification locked: locked at 4b8e00117066, the commit that recorded it
@@ -104,7 +104,7 @@ change guard-off-mode
   ✓ pass no placeholders
   ✓ pass no blocking conditions
   ✓ pass commit_sha recorded: faec703b0ef0ce3a862c599ab7fa1c3370ae56a1
-  ✓ pass commit lineage: descends from 02-specification at 4edab019da9d; reaches HEAD aa9ec3d2ef50; recorded with this commit_sha
+  ✓ pass commit lineage: descends from 02-specification at 4edab019da9d; reaches HEAD f9d99197817b; recorded with this commit_sha
   ✓ pass completed_at recorded: 2026-12-02T02:06:21Z
   ✓ pass predecessor complete: 02-specification
   ✓ pass content clean
@@ -117,9 +117,9 @@ change guard-off-mode
   ✓ pass structured files parse: handoff.yml
   ✓ pass no placeholders
   ✓ pass no blocking conditions
-  ✓ pass commit_sha recorded: af8c39a9fcc2e99ec7c86fd4ed2f8db61f1ca858
-  ✓ pass commit lineage: descends from 05-implementation at faec703b0ef0; reaches HEAD aa9ec3d2ef50; recorded with this commit_sha
-  ✓ pass completed_at recorded: 2026-12-02T03:03:24Z
+  ✓ pass commit_sha recorded: 65414a45f2da610449d5070cb5d2115e40f3b2c9
+  ✓ pass commit lineage: descends from 05-implementation at faec703b0ef0; reaches HEAD f9d99197817b; recorded with this commit_sha
+  ✓ pass completed_at recorded: 2026-12-02T03:31:39Z
   ✓ pass predecessor complete: 05-implementation
   ✓ pass content clean
 advisory: 1 issue to address before guard-off-mode goes live (informational, does not block the gate)
