@@ -1,0 +1,37 @@
+---
+change:
+  id: reseal-reopened-spec
+  title: A reopened specification can be sealed again
+git:
+  worktree: "/Users/jscholen-iou/dev/soft_foundry/.claude/worktrees/reseal-reopened-spec"
+  branch: change/reseal-reopened-spec
+rules: 3
+type: fix
+risk: low
+track: light
+status: in_progress
+current_phase: implement
+created_at: 2026-12-02 03:44:30.000000000 Z
+scope: []
+surfaces:
+  application: false
+  database: false
+  infrastructure: false
+  security: false
+  accessibility: false
+  observability: false
+  policy: false
+human_decisions:
+- boundary: must criteria approval
+  subject: specification must criteria for reseal-reopened-spec
+  criteria:
+  - AC-001
+  - AC-002
+  decided_by: owner
+  decided_at: '2026-12-02T12:08:23Z'
+  decision: approved
+vetted:
+reopenings: []
+phase_reopenings: []
+skipped_phases: []
+run_phases: []
