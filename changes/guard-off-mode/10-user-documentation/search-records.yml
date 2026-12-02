@@ -1,6 +1,40 @@
+# Searchable records for the FAQ index. This change ran on the light track with
+# no evaluation phase, so source_evals names the verification checks
+# (06-verification/tests.yml) and attack cases (08-attack/results.md) that
+# demonstrate each answer instead of EVAL IDs.
 records:
-  - id: TBD
-    question: TBD
-    answer: TBD
-    source_evals: []
-    docs_path: TBD
+  - id: FAQ-GOM-001
+    question: Does the guard's off override on my machine hold while the post-call restore hook is installed?
+    answer: Yes. The pre-call hook records the mode in effect with the baseline, and when that mode was off the post-call check restores nothing, prints nothing, writes no tamper line, and exits 0. The override file or SOFT_FOUNDRY_GUARD=off stands, and so does an uncommitted policy edit made before the command.
+    source_evals: [CHECK-001, CHECK-008]
+    docs_path: docs/user/guard-hook.md#turn-the-guard-off
+  - id: FAQ-GOM-002
+    question: How do I write off in .soft-foundry/enforcement.yml?
+    answer: 'Quoted: mode: "off". A bare off is YAML false, not a mode, so the file is ignored and the next source applies. SOFT_FOUNDRY_GUARD=off needs no quoting.'
+    source_evals: ["guard-docs-and-hooks EVAL journeys named in the docs/user/guard-hook.md provenance line (unchanged behaviour)"]
+    docs_path: docs/user/guard-hook.md#change-the-mode-on-your-machine
+  - id: FAQ-GOM-003
+    question: Can a shell command run by an agent switch the guard off and keep it off?
+    answer: Not through the pre-call path. The mode that decides the restore is the one recorded before the command. A block-mode command that writes an off override or edits the policy's mode is restored, the override removed, a tamper line logged, the command refused with exit 2, and the mode afterwards is block. Accepted residual, a single command that rewrites the configuration and the baseline together by a path the shell heuristic cannot see.
+    source_evals: [CHECK-001, CHECK-008, ATTACK-001, ATTACK-002]
+    docs_path: docs/user/guard-hook.md#turn-the-guard-off
+  - id: FAQ-GOM-004
+    question: I set an off override and the next command was refused with a tamper line I did not cause. Why?
+    answer: A block-mode baseline from a shell command interrupted less than thirty minutes earlier was still in place; its recorded mode was block, so the check deleted the override and refused. Run soft-foundry guard --after once to consume it, then set the override again.
+    source_evals: [ATTACK-003, VER-004]
+    docs_path: docs/user/guard-hook.md#turn-the-guard-off
+  - id: FAQ-GOM-005
+    question: Where do skill permissions apply, and where does the post-call restore run?
+    answer: Skill permissions apply on a change branch until the change is judged, released, or closed; elsewhere no skill's sets apply. The restore runs on every branch. Within the checkout both hooks act on the repository's top level from any directory.
+    source_evals: [CHECK-008]
+    docs_path: docs/user/guard-hook.md#change-the-mode-on-your-machine
+  - id: FAQ-GOM-006
+    question: Is a shell working in a subdirectory of the repository still guarded?
+    answer: Yes, once the hook runs. Both hooks resolve the top level with git rev-parse --show-toplevel from the shell's directory. From lib/ a write to a denied path is refused as from the top level, and a top-level policy edit is restored at the top level with nothing created under lib/. Limits, a nested git repository resolves as the top level and is not checked; a source checkout with no gem on PATH runs no check from a subdirectory.
+    source_evals: [CHECK-008, ATTACK-004, VER-002]
+    docs_path: docs/user/guard-hook.md#work-from-a-subdirectory
+  - id: FAQ-GOM-007
+    question: When does the guard log get a tamper line?
+    answer: Only when the post-call check restored at least one file. No baseline and nothing to restore gives exit 0, no output and no log line; off mode writes nothing.
+    source_evals: [CHECK-001, CHECK-008]
+    docs_path: docs/user/guard-hook.md#edit-the-configuration-by-hand-after-an-interrupted-command

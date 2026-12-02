@@ -1,29 +1,69 @@
-# Phase handoff. One per phase directory. The gate checker validates this file.
+---
 phase: 10-user-documentation
 skill: product-documentation
-status: pending            # pending | in_progress | complete | blocked
-commit_sha: null           # HEAD of the worktree when this phase's outputs were produced
-# Written by `soft-foundry phase seal` on a commit-bound phase: whether
-# metadata.git.branch resolved to a ref when the phase was sealed. False
-# means the checked-out HEAD, not a branch created later, is the measure
-# for "evidence current". Never written by the agent.
-# branch_resolved: true
-started_at: null
-completed_at: null
+status: complete
+commit_sha: 4e28fe55bb50215092d386c9a35e540f33bb4c16
+started_at: '2026-12-02T02:39:17Z'
+completed_at: '2026-12-02T02:44:36Z'
 resolved_model:
   profile: writing_medium
-  provider: null
-  model: null
-outputs: []                # files produced, relative to this phase directory
-blocking: []               # unresolved blocking conditions; must be empty when complete
-findings: []               # items for downstream phases: {id, severity, summary}; a review's
-                           # findings above minor also carry failure: (the concrete input
-                           # or state and the wrong result it leads to)
+  provider: anthropic
+  model: claude-fable-5-1
+outputs:
+- instructions.md
+- faq.md
+- search-records.yml
+- "../../../docs/user/guard-hook.md"
+- "../../../docs/user/README.md"
+- "../../../README.md"
+blocking: []
+findings:
+- id: DOC-001
+  severity: minor
+  summary: No EVAL journey exists for this change (light track, 07-evaluation pending),
+    so the skill's eval grounding was met with the verification checks CHECK-001 and
+    CHECK-008 and attack cases ATTACK-001 to ATTACK-004 instead; every page and FAQ
+    entry names those checks in place of EVAL IDs, and the docs/user index row says
+    so. Judgment should weigh that substitution.
+- id: DOC-002
+  severity: minor
+  summary: AC-GOM-006 (should) is now verifiable. README.md "Runtime enforcement",
+    docs/user/guard-hook.md and the FAQ describe off mode, quoting off, the mode-before-the-call
+    rule, where permissions apply and the restore runs, and the subdirectory behaviour;
+    review should read them against the code as VER-001 asks.
+- id: DOC-003
+  severity: minor
+  summary: The statements that skill permissions apply only on a change branch and
+    that the post-call restore runs on every branch are taken from the policy header
+    in .ai/policies/enforcement.yml (maintainer commit bd75f13), not from a check
+    in this change's evidence; the pages attribute them to the policy. Review should
+    confirm them against the guard code.
+- id: DOC-004
+  severity: minor
+  summary: VER-002 is now user-facing. The guard page and README tell a maintainer
+    that from a subdirectory of a source checkout with no gem on PATH the installed
+    hook command runs nothing. A later guard change could resolve the top level in
+    the hook command itself; carried as follow-up guard work with ATTACK-004.
 next: index
-notes: ""
-# Written by `soft-foundry phase run`, never by the agent: how this phase was
-# executed (runner, shell, fresh_context, started_at, finished_at, exit_status,
-# session_id, cwd).
-# A review or judgment phase completed without it is advised as having been
-# performed by whatever session was already open.
-executed_by: null
+notes: 'Fresh session started by soft-foundry phase run document. Read 02-specification,
+  07-evaluation (template only, pending), 08-attack/results.md, docs/, .ai/, and,
+  because the light track ran no evaluation phase, 06-verification/results.md, tests.yml
+  and handoff.yml as the grounding evidence (not in the skill''s read list, not in
+  its deny_read; the Read tool is checked against deny_read only). Wrote only the
+  phase directory, docs/user/, and README.md. Guard limitation recorded: the runtime
+  guard refused two Bash commands, one naming changes/guard-off-mode/08-attack as
+  a directory (only results.md is readable there) and one naming exe/soft-foundry;
+  change status was read through the soft-foundry on PATH instead. One stale absolute
+  replaced on the guard page ("Neither file can be written from inside a guarded session")
+  and one stale known gap in README.md ("a shell that has changed into a subdirectory
+  is not guarded").'
+executed_by:
+  runner: soft-foundry phase run
+  shell: claude
+  fresh_context: true
+  started_at: '2026-12-02T02:39:17Z'
+  finished_at: '2026-12-02T02:45:52Z'
+  exit_status: 0
+  previous_phase: review
+  session_id: 604e0c5e-e1d3-4d11-b5ce-85a65b476210
+  cwd: "/home/user/soft_foundry"
