@@ -1,30 +1,36 @@
 ---
 phase: 10-user-documentation
 skill: product-documentation
-status: pending
-commit_sha:
-started_at:
-completed_at:
+status: complete
+commit_sha: fd23228d5fcdaccc30fb8ab84563f9d5ce74dc79
+started_at: '2026-12-02T04:04:36Z'
+completed_at: '2026-12-02T04:12:00Z'
 resolved_model:
   profile: writing_medium
   provider: anthropic
   model: claude-fable-5-1
-outputs: []
+outputs:
+- instructions.md
+- faq.md
+- search-records.yml
 blocking: []
 findings:
 - id: DOC-001
   severity: minor
   summary: No EVAL journey exists for this change (light track, 07-evaluation pending),
-    so the skill's eval grounding was met with the verification checks CHECK-001 and
-    CHECK-008 and attack cases ATTACK-001 to ATTACK-004 instead; every page and FAQ
-    entry names those checks in place of EVAL IDs, and the docs/user index row says
-    so. Judgment should weigh that substitution.
+    so the skill's eval grounding was met with the verification checks CHECK-001,
+    CHECK-008, CHECK-009, CHECK-012 and CHECK-013, verification findings VER-002 to
+    VER-004, VER-006, VER-007 and VER-009 to VER-013, and attack cases ATTACK-001
+    to ATTACK-008 instead; every page and FAQ entry names those checks in place of
+    EVAL IDs, and the docs/user index row says so. Judgment should weigh that substitution.
 - id: DOC-002
   severity: minor
-  summary: AC-GOM-006 (should) is now verifiable. README.md "Runtime enforcement",
-    docs/user/guard-hook.md and the FAQ describe off mode, quoting off, the mode-before-the-call
-    rule, where permissions apply and the restore runs, and the subdirectory behaviour;
-    review should read them against the code as VER-001 asks.
+  summary: AC-GOM-006 (should) is verifiable again. README.md "Runtime enforcement",
+    docs/user/guard-hook.md and the FAQ now describe the baseline per tool call, the
+    shared baseline for hosts without an id, inheritance from an open call, the off
+    baseline not inherited once the guard is on, pruning, hooks install as the remedy
+    for a leftover, and the no-id conditions, as REV-GOM-005 and REM-002 asked; review
+    should read them against the code as VER-001 asks.
 - id: DOC-003
   severity: minor
   summary: The statements that skill permissions apply only on a change branch and
@@ -34,12 +40,36 @@ findings:
     confirm them against the guard code.
 - id: DOC-004
   severity: minor
-  summary: VER-002 is now user-facing. The guard page and README tell a maintainer
-    that from a subdirectory of a source checkout with no gem on PATH the installed
-    hook command runs nothing. A later guard change could resolve the top level in
-    the hook command itself; carried as follow-up guard work with ATTACK-004.
+  summary: Follow-up guard work is now user-facing on the guard page and in the README
+    as known gaps, each bound to its evidence rather than stated as an absolute, a
+    file planted in the per-call baseline directory inherited until pruned or cleared
+    (ATTACK-006, VER-009), a malformed per-call baseline crashing later pre-calls
+    so shell calls run unchecked (ATTACK-007, ATTACK-008, VER-010), an empty baseline
+    dropping a recorded off mode (VER-011), an id call overlapping a no-id call (VER-012),
+    "mode warn" printed for off on a restore line (VER-013), the nested git repository
+    (ATTACK-004), the hook command running nothing from a subdirectory of a source
+    checkout with no gem (VER-002), and glob expansion of shell tokens (VER-003).
+    A later guard change should update those passages when it closes any of them.
+- id: DOC-005
+  severity: minor
+  summary: The pages tell a maintainer that soft-foundry guard --after run by hand
+    carries no call id and so consumes the shared baseline only, and recommend soft-foundry
+    hooks install --claude to clear a per-call leftover. The first half rests on the
+    design in 09-remediation/summary.md and CHECK-008 sections P and Q rather than
+    on a check that ran guard --after by hand beside a per-call leftover; review should
+    confirm it against the code. A later guard change could let guard --after without
+    an id clear per-call leftovers too.
 next: index
 notes: |-
-  Fresh session started by soft-foundry phase run document. Read 02-specification, 07-evaluation (template only, pending), 08-attack/results.md, docs/, .ai/, and, because the light track ran no evaluation phase, 06-verification/results.md, tests.yml and handoff.yml as the grounding evidence (not in the skill's read list, not in its deny_read; the Read tool is checked against deny_read only). Wrote only the phase directory, docs/user/, and README.md. Guard limitation recorded: the runtime guard refused two Bash commands, one naming changes/guard-off-mode/08-attack as a directory (only results.md is readable there) and one naming exe/soft-foundry; change status was read through the soft-foundry on PATH instead. One stale absolute replaced on the guard page ("Neither file can be written from inside a guarded session") and one stale known gap in README.md ("a shell that has changed into a subdirectory is not guarded").
+  Fresh session started by soft-foundry phase run document, the second documentation pass after phase reopen reset the first (4e28fe5, applied at b899124) for REV-GOM-001 and REV-GOM-002. Read 02-specification, 07-evaluation (template only, pending), 08-attack/results.md, docs/, .ai/, and, because the light track ran no evaluation phase, 06-verification/results.md, tests.yml and handoff.yml and 09-remediation/summary.md as the grounding evidence and the design it exercised (not in the skill's read list, not in its deny_read; the Read tool is checked against deny_read only). Wrote only the phase directory, docs/user/, and README.md. Guard limitation recorded: the runtime guard refused one Bash command that named changes/guard-off-mode/08-attack as a directory (only results.md is readable there); it was rerun without that path and the file read with the Read tool. Stale statements from the first pass replaced on the guard page and in README.md: one shared baseline at .soft-foundry/guard-baseline.yml, and guard --after as the remedy for a baseline left by an interrupted command. The guard page gains a section on shell commands run side by side and a host table for the two baseline kinds; the refusal table gains the baseline-was-missing row; the known-gaps passages carry the planted and malformed baseline findings bound to their evidence.
   reopened 2026-12-02T03:01:15Z (manual): evidence files kept for reference; rerun this phase (Review REV-GOM-001 (blocking) and REV-GOM-002: one shared baseline is trusted by a call that did not write it)
 executed_by:
+  runner: soft-foundry phase run
+  shell: claude
+  fresh_context: true
+  started_at: '2026-12-02T04:04:36Z'
+  finished_at: '2026-12-02T04:11:40Z'
+  exit_status: 0
+  previous_phase: review
+  session_id: c3139df6-f433-47d5-b567-1e0ddd28aa9d
+  cwd: "/home/user/soft_foundry"

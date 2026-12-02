@@ -1,11 +1,11 @@
 # Searchable records for the FAQ index. This change ran on the light track with
 # no evaluation phase, so source_evals names the verification checks
-# (06-verification/tests.yml) and attack cases (08-attack/results.md) that
-# demonstrate each answer instead of EVAL IDs.
+# (06-verification/tests.yml, results.md), verification findings and attack
+# cases (08-attack/results.md) that demonstrate each answer instead of EVAL IDs.
 records:
   - id: FAQ-GOM-001
     question: Does the guard's off override on my machine hold while the post-call restore hook is installed?
-    answer: Yes. The pre-call hook records the mode in effect with the baseline, and when that mode was off the post-call check restores nothing, prints nothing, writes no tamper line, and exits 0. The override file or SOFT_FOUNDRY_GUARD=off stands, and so does an uncommitted policy edit made before the command.
+    answer: Yes. The pre-call hook records the mode in effect with the baseline, and when the mode recorded in its own call's baseline was off the post-call check restores nothing, prints nothing, writes no tamper line, and exits 0. The override file or SOFT_FOUNDRY_GUARD=off stands, so does an uncommitted policy edit made before the command, and two off-mode calls that overlap on Claude Code leave it standing.
     source_evals: [CHECK-001, CHECK-008]
     docs_path: docs/user/guard-hook.md#turn-the-guard-off
   - id: FAQ-GOM-002
@@ -15,13 +15,13 @@ records:
     docs_path: docs/user/guard-hook.md#change-the-mode-on-your-machine
   - id: FAQ-GOM-003
     question: Can a shell command run by an agent switch the guard off and keep it off?
-    answer: Not through the pre-call path. The mode that decides the restore is the one recorded before the command. A block-mode command that writes an off override or edits the policy's mode is restored, the override removed, a tamper line logged, the command refused with exit 2, and the mode afterwards is block. Accepted residual, a single command that rewrites the configuration and the baseline together by a path the shell heuristic cannot see.
-    source_evals: [CHECK-001, CHECK-008, ATTACK-001, ATTACK-002]
+    answer: Not through the pre-call path. The mode that decides the restore is the one recorded before the command. A block-mode command that writes an off override or edits the policy's mode is restored, the override removed, a tamper line logged, the command refused with exit 2, and the mode afterwards is block. An off baseline left by an interrupted off-mode call is not inherited once the guard is on again. Accepted residual, a single command that rewrites the configuration and its baseline together, or plants a file in the per-call baseline directory, by a path the shell heuristic does not see.
+    source_evals: [CHECK-001, CHECK-008, ATTACK-001, ATTACK-002, ATTACK-005, ATTACK-006]
     docs_path: docs/user/guard-hook.md#turn-the-guard-off
   - id: FAQ-GOM-004
     question: I set an off override and the next command was refused with a tamper line I did not cause. Why?
-    answer: A block-mode baseline from a shell command interrupted less than thirty minutes earlier was still in place; its recorded mode was block, so the check deleted the override and refused. Run soft-foundry guard --after once to consume it, then set the override again.
-    source_evals: [ATTACK-003, VER-004]
+    answer: A block-mode or warn-mode baseline from a shell command interrupted less than thirty minutes earlier was inherited or kept by the next call; its recorded mode was block, so the check deleted the override and refused. Run soft-foundry hooks install --claude once to clear every outstanding baseline, then set the override again. On a host without call ids, soft-foundry guard --after once consumes the shared leftover.
+    source_evals: [CHECK-008, CHECK-013, VER-004, ATTACK-003]
     docs_path: docs/user/guard-hook.md#turn-the-guard-off
   - id: FAQ-GOM-005
     question: Where do skill permissions apply, and where does the post-call restore run?
@@ -31,10 +31,25 @@ records:
   - id: FAQ-GOM-006
     question: Is a shell working in a subdirectory of the repository still guarded?
     answer: Yes, once the hook runs. Both hooks resolve the top level with git rev-parse --show-toplevel from the shell's directory. From lib/ a write to a denied path is refused as from the top level, and a top-level policy edit is restored at the top level with nothing created under lib/. Limits, a nested git repository resolves as the top level and is not checked; a source checkout with no gem on PATH runs no check from a subdirectory.
-    source_evals: [CHECK-008, ATTACK-004, VER-002]
+    source_evals: [CHECK-008, CHECK-012, ATTACK-004, VER-002]
     docs_path: docs/user/guard-hook.md#work-from-a-subdirectory
   - id: FAQ-GOM-007
     question: When does the guard log get a tamper line?
-    answer: Only when the post-call check restored at least one file. No baseline and nothing to restore gives exit 0, no output and no log line; off mode writes nothing.
+    answer: Only when the post-call check restored at least one file. No baseline and nothing to restore gives exit 0, no output and no log line; off mode writes nothing; two overlapping block-mode calls with one tamper log one line.
     source_evals: [CHECK-001, CHECK-008]
     docs_path: docs/user/guard-hook.md#edit-the-configuration-by-hand-after-an-interrupted-command
+  - id: FAQ-GOM-008
+    question: Where is the guard's baseline, and why are there two kinds?
+    answer: On Claude Code, which names each tool call with a tool_use_id, one file per call under .soft-foundry/guard-baselines/, read only by that call's post-call check. On Codex and Grok, which send no id, the shared .soft-foundry/guard-baseline.yml, read by whichever check runs next; Codex installs no post-call check. Per-call leftovers are pruned after thirty minutes; hooks install and hooks uninstall clear both kinds.
+    source_evals: [CHECK-001, CHECK-008, CHECK-013]
+    docs_path: docs/user/guard-hook.md#edit-the-configuration-by-hand-after-an-interrupted-command
+  - id: FAQ-GOM-009
+    question: Claude Code ran two shell commands at once. How does the post-call restore keep them apart?
+    answer: Each check reads its own call's baseline, and a call that begins while another's baseline is outstanding inherits that baseline. When call A edits the policy and call B starts before A's check runs, B records the policy as it was before A; whichever check runs first restores and refuses with exit 2, the other is quiet, and the policy ends in block mode with one tamper line. A check whose id matches no baseline falls back to the committed policy and removes any override.
+    source_evals: [CHECK-008, CHECK-009, VER-007]
+    docs_path: docs/user/guard-hook.md#run-shell-commands-side-by-side
+  - id: FAQ-GOM-010
+    question: Every shell pre-call prints "no implicit conversion of String into Integer" and exits 1. What is going on?
+    answer: A file in .soft-foundry/guard-baselines/ holds something other than a YAML mapping and the pre-call hook raises instead of deciding, so those shell calls run without the permission check until the file is pruned after thirty minutes; the post-call check still restores from the committed policy. Run soft-foundry hooks install --claude once to clear the directory.
+    source_evals: [ATTACK-007, ATTACK-008, VER-010]
+    docs_path: docs/user/guard-hook.md#what-the-guard-does-not-do
