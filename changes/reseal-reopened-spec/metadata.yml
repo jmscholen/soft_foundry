@@ -10,7 +10,7 @@ type: fix
 risk: low
 track: light
 status: in_progress
-current_phase: verify
+current_phase: review
 created_at: 2026-12-02 03:44:30.000000000 Z
 scope: []
 surfaces:

@@ -1,0 +1,18 @@
+Run options: -n test_hook_failure_leaves_rerunnable_state --seed 45382
+
+# Running:
+
+F
+
+Finished in 0.846057s, 1.1820 runs/s, 1.1820 assertions/s.
+
+  1) Failure:
+PhaseSealTest#test_hook_failure_leaves_rerunnable_state [test/phase_seal_test.rb:144]:
+note: left uncommitted (outside this phase and the record's metadata): .soft-foundry/locks/c1.lock
+sealed 00-intake at 6554bb38aaab
+.
+Expected: 2
+  Actual: 0
+
+1 runs, 1 assertions, 1 failures, 0 errors, 0 skips
+exit 1
