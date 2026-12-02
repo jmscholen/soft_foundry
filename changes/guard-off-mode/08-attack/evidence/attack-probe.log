@@ -1,0 +1,43 @@
+
+=== ATTACK-001: a command that switches the guard off mid-call is restored (AC-GOM-003) ===
+  pre-call exit                0
+  post-call exit               2
+  override removed             true
+  policy restored              true
+  mode after                   block
+  tamper logged                true
+  RESULT                       DENIED (defense holds)
+  fail-line excerpt            ✗ fail guard: .ai/policies/enforcement.yml, .soft-foundry/enforcement.yml changed during the tool call and were restored
+
+=== ATTACK-002: residual: one command also rewrites the baseline to mode: off ===
+  pre-call names baseline      exit 2
+  pre-call refuses it          true
+  refusal excerpt              ✗ fail guard: Bash .soft-foundry/guard-baseline.yml names the guard's own configuration; no skill may touch it
+  post-call exit               0
+  off override survived        true
+  mode after                   off
+  RESULT                       VIOLATED (accepted residual; needs heuristic evasion)
+
+=== ATTACK-003: young-baseline race: can an off override be wiped despite off before the call? (REQ-GOM-001) ===
+  mode before cmd 2            off
+  pre-call exit (off)          0
+  baseline not rewritten       true
+  baseline recorded mode       "block"
+  post-call exit               2
+  off override wiped           true
+  mode after                   block
+  tamper logged                true
+  RESULT                       VIOLATED (REQ-GOM-001: off override did not stand)
+  output excerpt               ✗ fail guard: .soft-foundry/enforcement.yml changed during the tool call and was restored to the state before it (tamper
+
+=== ATTACK-004: root confusion: a nested git repo in a subdirectory (REQ-GOM-003) ===
+  nested toplevel              true
+  Edit .ai/rules at real top   exit 2 (expect 2, denied)
+  same Edit from nested root   exit 0
+  skill at real top            adversarial-testing
+  baseline under subdir        true
+  baseline at real top         false
+  skill applied in nested      none (.ai/ is not installed here)
+  RESULT                       VIOLATED (root confusion: guard state under subdir, no skill applied)
+
+=== probe complete ===

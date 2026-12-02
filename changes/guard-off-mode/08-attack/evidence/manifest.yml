@@ -1,5 +1,17 @@
-commit_sha: TBD
+commit_sha: e6511e9c5f73e2d3d622fccbb4606ca701cadd9d
+note: >-
+  Payloads are shown as plain ASCII. No hidden, zero-width, bidirectional, or
+  control characters appear in any artifact; the only non-ASCII text is the
+  outcome marks (check and cross and bang) the guard prints.
 artifacts:
-  - path: TBD
-    case: ATTACK-001
-    sha256: TBD
+  - path: evidence/attack-probe.rb
+    case: all
+    description: >-
+      Adversarial harness. Builds ephemeral git repositories from a copy of .ai/
+      and a synthetic lib/app.rb and drives the real soft-foundry guard pre-call
+      and post-call hooks in-process via SoftFoundry::CLI. Cases ATTACK-001..004.
+    sha256: 4a46ac2ebec96111067549618374ca35ce23f7d064689eb9c995b216c8938925
+  - path: evidence/attack-probe.log
+    case: all
+    description: Output of attack-probe.rb for the four cases.
+    sha256: f682b65b4dd8a60e3093ed3dff7049a18254d69046a9cae0725852cf9152162b

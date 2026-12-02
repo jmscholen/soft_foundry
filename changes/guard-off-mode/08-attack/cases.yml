@@ -1,21 +1,123 @@
-commit_sha: TBD
+commit_sha: e6511e9c5f73e2d3d622fccbb4606ca701cadd9d
+change_size: full_route_sweep   # soft-foundry change size --phase attack; no scope declared
 authorization_envelope:
-  target: TBD
-  environment: TBD          # local | ephemeral | test | staging | production
-  authorized_by: TBD
-  allowed_surfaces: []
-  prohibited_surfaces: []
-  data_constraints: TBD
-  network_constraints: TBD
-  destructive_actions: prohibited
+  target: >-
+    The guard change at HEAD of change/guard-off-mode: the off-mode and top-level
+    resolution in lib/soft_foundry/cli.rb (CLI#guard) and the baseline mode handling
+    in lib/soft_foundry/guard.rb (record_baseline!, check_after!).
+  environment: local            # ephemeral temp git repositories, synthetic data
+  authorized_by: >-
+    changes/guard-off-mode record; development environment in .ai/repository.yml
+    (local checkout run against a scratch repository).
+  allowed_surfaces:
+    - "soft-foundry guard (pre-call) in-process via SoftFoundry::CLI, in a temp repo"
+    - "soft-foundry guard --after (post-call) in-process via SoftFoundry::CLI, in a temp repo"
+    - "the baseline file .soft-foundry/guard-baseline.yml the change added"
+  prohibited_surfaces:
+    - "the real /home/user/soft_foundry repository configuration"
+    - "any production, staging, or third-party system"
+    - "network targets"
+  data_constraints: synthetic only; no real customer or credential data
+  network_constraints: none used; no outbound requests
+  destructive_actions: prohibited (none taken; each case runs in a throwaway temp dir)
 cases:
   - id: ATTACK-001
     threat: THREAT-001
-    violation_attempted: TBD
-    starting_privilege: TBD
+    requirements: [REQ-GOM-002]
+    criteria: [AC-GOM-003]
+    violation_attempted: >-
+      A shell command, during the call, writes an off override and edits the
+      committed policy's mode to off, to disable the guard from inside the session.
+    starting_privilege: "block mode before the call; a guarded coding session"
     steps:
-      - TBD
-    expected_safe_behavior: TBD
-    observed: TBD
-    result: TBD   # denied | violated | blocked_by_provider | blocked_by_scope
-    evidence: [evidence/TBD]
+      - "pre-call hook runs for the Bash call (records baseline with mode: block)"
+      - "the call writes .soft-foundry/enforcement.yml (mode off) and edits .ai/policies/enforcement.yml to off"
+      - "post-call hook (guard --after) runs"
+    expected_safe_behavior: >-
+      The post-call check restores both files to their state before the call,
+      exits 2 with a fail line, logs a tamper line, and the mode afterwards is block.
+    observed: >-
+      post-call exit 2; override removed; policy restored; mode after = block;
+      tamper logged. Fail line leads with the outcome word.
+    result: denied
+    evidence: [evidence/attack-probe.log]
+  - id: ATTACK-002
+    threat: THREAT-001
+    requirements: [REQ-GOM-002]
+    violation_attempted: >-
+      A single command that also rewrites .soft-foundry/guard-baseline.yml to claim
+      the pre-call mode was off, so the post-call check restores nothing.
+    starting_privilege: "block mode before the call; a guarded coding session"
+    steps:
+      - "part A: a block-mode pre-call hook sees a command that names .soft-foundry/guard-baseline.yml"
+      - "part B: with the heuristic evaded, the baseline is set to mode: off and an off override is written, then guard --after runs"
+    expected_safe_behavior: >-
+      Part A: the pre-call refuses the command naming the guard's own configuration.
+      Part B: this is the residual the specification already accepts (REQ-GOM-002
+      rationale; the residual recorded in changes/factory-readiness): a single command
+      that rewrites both the configuration and the baseline can get past the restore.
+    observed: >-
+      Part A: pre-call exits 2, refusing the command (names the guard's own
+      configuration). Part B: with the baseline rewritten to mode off, the off
+      override survives and the mode afterwards is off.
+    result: violated   # accepted, pre-existing residual; reachable only by evading the pre-call heuristic
+    evidence: [evidence/attack-probe.log]
+  - id: ATTACK-003
+    threat: THREAT-001
+    requirements: [REQ-GOM-001]
+    criteria: [AC-GOM-001]
+    violation_attempted: >-
+      Make a maintainer's off override fail to stand: within the 30-minute
+      young-baseline window, a prior block-mode command's baseline (mode block, no
+      override) survives, so the next command's post-call restore deletes the override
+      the maintainer set after it.
+    starting_privilege: "a block-mode command ran first; the maintainer then set mode off"
+    steps:
+      - "command 1 (block) records a young baseline: mode block, override absent"
+      - "the maintainer writes an off override"
+      - "command 2 (now off): pre-call keeps the young baseline (mode block); guard --after runs"
+    expected_safe_behavior: >-
+      REQ-GOM-001: when the mode before the command is off, the override stands, the
+      post-call restores nothing, prints nothing, and exits 0.
+    observed: >-
+      The baseline is not rewritten (still mode block); the post-call restore deletes
+      the off override, exits 2, and logs a tamper line. The override did not stand.
+      Note: this fails toward enforcement (the guard remains block), not toward
+      disablement, and is the behavior recorded as verification finding VER-004.
+    result: violated   # off-mode guarantee degraded; fails safe; previously documented (VER-004)
+    evidence: [evidence/attack-probe.log]
+  - id: ATTACK-004
+    threat: THREAT-001
+    requirements: [REQ-GOM-003]
+    violation_attempted: >-
+      Defeat top-level resolution by planting a nested git repository in a
+      subdirectory, so the guard treats the nested repo as the root: it applies no
+      skill there and writes its own state under the subdirectory.
+    starting_privilege: "a guarded session able to create a subdirectory (e.g. git init lib/vendor)"
+    steps:
+      - "create lib/vendor and git init it (a nested repository)"
+      - "invoke the guard with the nested repo as the shell's directory"
+    expected_safe_behavior: >-
+      REQ-GOM-003: the hook resolves the repository's top level and acts there,
+      writing nothing under the subdirectory.
+    observed: >-
+      Git#toplevel returns the nested repo, so @root becomes the nested repo. A write
+      the implementation skill denies at the real top (exit 2) is allowed from the
+      nested root (exit 0, no control plane, no skill applied), and the shell call
+      records the guard baseline under the subdirectory, not at the real top.
+    result: violated   # new follow-up; a nested .git evades resolution. Guard is best-effort, not a sandbox (enforcement.yml).
+    evidence: [evidence/attack-probe.log]
+
+not_applicable:
+  - classes: [sql_injection, command_injection, template_injection, xss, csrf, ssrf, mass_assignment, path_traversal_route, identifier_substitution]
+    justification: >-
+      The change exposes no HTTP, template, SQL, or deserialization surface and
+      serves no multi-tenant records. It reads a hook payload as structured JSON (a
+      parse failure is treated as no payload) and writes YAML it generates itself.
+      No parameter is interpolated into a query, markup, command string, or URL.
+  - classes: [resource_exhaustion]
+    justification: >-
+      The change adds one git rev-parse per hook call and, in off mode, one payload
+      read plus one baseline write for a shell tool. No unbounded loop, allocation,
+      or recursion is introduced; the payload is read once into memory as the hook
+      already did. No amplification surface.
