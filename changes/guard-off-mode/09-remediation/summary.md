@@ -29,3 +29,12 @@ Verification at `085de48`, attack at `e6511e9`, documentation at `4e28fe5`, revi
 
 ## Required reruns
 Verification, attack, documentation, review, and judgment, each through `phase run`.
+
+## REM-002 (from the second 06-verification, fresh claude session)
+- **Finding.** VER-005, CHECK-009 (LIVE-J), fails open: with a baseline per call, call B's pre-call ran while call A's change to the guard's configuration was in progress and recorded the changed state; B's post-call then restored that changed state after A's post-call had undone it, leaving the policy at warn. The single shared baseline of REM-005 in changes/factory-readiness had prevented exactly this by keeping a young baseline; REM-001 here lost it.
+- **Root cause.** A per-call baseline captured the files as they were, without regard to another call that was still open.
+- **Changes.** RED `d38ce24` (both orders of A and B; an interrupted off-mode call not inherited once the guard is on) and `a681f3e` (hooks install clears per-call baselines). GREEN (the commit this handoff names): a call that begins while another call's baseline is outstanding inherits the oldest outstanding baseline's files and mode, since the state before that call is the state before this one too; an outstanding baseline recording off is not inherited when the mode now is block or warn (only the maintainer turns the guard on). `hooks install` and `hooks uninstall` clear per-call baselines as well as the shared one.
+- **Not a code defect: CHECK-012.** From a subdirectory, this repository's hook wrapper runs the gem on PATH, which was built before this change; it wrote stray files (cleaned by the verification session, none committed). The gem was rebuilt from this branch after REM-002. In an installed repository the hook runs the installed gem, which carries the fix once released.
+- **Residual, unchanged in kind.** Within thirty minutes of an interrupted call, a later call inherits that call's baseline, so a maintainer's hand edit to the guard's configuration made in that window is restored (fails safe); rerunning `soft-foundry hooks install --claude` clears it.
+- **Remediation rounds.** This is round 2 of the 2 the convergence rules allow; another blocking finding parks the change for the maintainer.
+- **Evidence invalidated and reruns.** Verification at `aa9ec3d`. Verification, attack, documentation, review, and judgment rerun through `phase run`.

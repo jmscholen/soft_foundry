@@ -1,19 +1,21 @@
 ---
 phase: '09-remediation'
 skill: remediation
-status: pending
-commit_sha:
-started_at:
-completed_at:
+status: complete
+commit_sha: 65414a45f2da610449d5070cb5d2115e40f3b2c9
+started_at: '2026-12-02T03:45:00Z'
+completed_at: '2026-12-02T03:31:39Z'
 resolved_model:
   profile: coding_high
   provider: anthropic
   model: claude-opus-5-5
-outputs: []
+outputs:
+- summary.md
 blocking: []
 findings: []
 next: verify
-notes: |-
-  REM-001 for review REV-GOM-001 (blocking), REV-GOM-002 and REV-GOM-003, performed by the interactive session under the remediation skill. RED 952dfff. Remediation round 1 of 2.
-  reopened 2026-12-02T03:29:01Z (manual): evidence files kept for reference; rerun this phase (Verification CHECK-009 (VER-005): a per-call baseline recorded while another call's tamper is in progress restores the tampered state; fails open)
+notes: REM-001 (review REV-GOM-001..003, RED 952dfff, round 1) and REM-002 (verification
+  VER-005, RED d38ce24 and a681f3e, round 2 of 2), performed by the interactive session
+  under the remediation skill. Reopened 2026-12-02T03:29:01Z after the second verification
+  found VER-005.
 executed_by:
