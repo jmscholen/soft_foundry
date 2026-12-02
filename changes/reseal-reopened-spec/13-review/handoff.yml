@@ -1,0 +1,65 @@
+---
+phase: 13-review
+skill: review
+status: complete
+commit_sha: 2c308ca3481913c4dd0332505f848a108be10994
+started_at: '2026-12-02T12:52:07Z'
+completed_at: '2026-12-02T12:56:00Z'
+resolved_model:
+  profile: reasoning_high
+  provider: anthropic
+  model: claude-opus-5-5
+outputs:
+- functional.md
+- architecture.md
+- security.md
+- accessibility.md
+- policy-conformance.md
+- infrastructure.md
+- operations.md
+- consolidated.md
+blocking: []
+findings:
+- id: REV-001
+  severity: minor
+  summary: test/reseal_reopened_spec_test.rb:39 accepts [:pass, :warn] before the
+    re-seal where the implementation always warns, so a regression to a silent pass
+    would go unnoticed.
+- id: REV-002
+  severity: minor
+  summary: 'Now that a reopened specification can be re-sealed, the must-criteria
+    approval is still matched by ID only. A reopening that rewords a must criterion
+    but keeps its ID re-seals under the earlier approval. This needs repository write
+    access (outside the threat model), and the policy''s "exact list" is met. Follow-up:
+    bind the approval to the criteria content or to a decision after the newest specify
+    reopening.'
+  failure: Reopen specify, change AC-001's then-clause and keep the ID; `phase seal
+    specify` passes `must criteria approved` without a person seeing the new wording.
+- id: REV-003
+  severity: minor
+  outside_change: true
+  paths:
+  - lib/soft_foundry/guard.rb
+  follow_up: Resolve the guard after-hook's baseline and restore target from the repository
+    root, not the shell cwd (same as VER-F3).
+  summary: VER-F3 reproduced. A cd into the record directory gave a false tamper on
+    .ai/policies/enforcement.yml and left untracked copies under changes/reseal-reopened-spec/.ai/
+    and .soft-foundry/. Those are outside the review write set and were left in place;
+    remove them before merge. Copies written inside 13-review/ were removed.
+next: judge
+notes: 'No blocking findings. REQ-001..003 traced through the code; targeted test
+  rerun at HEAD with provider keys and GIT_CONFIG_* unset: 3 runs, 17 assertions,
+  0 failures. Code unchanged since d0889ae. The code-quality phase did not run (quality
+  gate off). The guard blocked a shell read of .ai/policies/human-boundaries.yml;
+  it was read with the Read tool, which permissions.yml allows (CONTROL_PLANE).'
+executed_by:
+  runner: soft-foundry phase run
+  shell: claude
+  fresh_context: true
+  started_at: '2026-12-02T12:52:07Z'
+  finished_at: '2026-12-02T12:54:47Z'
+  exit_status: 0
+  previous_phase: review
+  session_id: 9452b349-f9f9-4efd-8b6b-1f162d2ed74d
+  cwd: "/Users/jscholen-iou/dev/soft_foundry/.claude/worktrees/reseal-reopened-spec"
+branch_resolved: true
