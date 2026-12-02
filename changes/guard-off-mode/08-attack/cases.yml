@@ -1,10 +1,13 @@
-commit_sha: e6511e9c5f73e2d3d622fccbb4606ca701cadd9d
+commit_sha: e477c54cd29763b3311aef4bc707c5dec8570461
 change_size: full_route_sweep   # soft-foundry change size --phase attack; no scope declared
 authorization_envelope:
   target: >-
-    The guard change at HEAD of change/guard-off-mode: the off-mode and top-level
-    resolution in lib/soft_foundry/cli.rb (CLI#guard) and the baseline mode handling
-    in lib/soft_foundry/guard.rb (record_baseline!, check_after!).
+    The guard change at HEAD of change/guard-off-mode (code last changed at
+    65414a4, REM-002): the off-mode and top-level resolution in
+    lib/soft_foundry/cli.rb (CLI#guard, CLI#guard_after), the baseline mode and
+    per-call baseline handling in lib/soft_foundry/guard.rb (record_baseline!,
+    oldest_call_baseline, check_after!), and the baseline clearing in
+    lib/soft_foundry/hooks.rb.
   environment: local            # ephemeral temp git repositories, synthetic data
   authorized_by: >-
     changes/guard-off-mode record; development environment in .ai/repository.yml
@@ -12,7 +15,7 @@ authorization_envelope:
   allowed_surfaces:
     - "soft-foundry guard (pre-call) in-process via SoftFoundry::CLI, in a temp repo"
     - "soft-foundry guard --after (post-call) in-process via SoftFoundry::CLI, in a temp repo"
-    - "the baseline file .soft-foundry/guard-baseline.yml the change added"
+    - "the shared baseline file .soft-foundry/guard-baseline.yml and the per-call baseline directory .soft-foundry/guard-baselines/ the change added"
   prohibited_surfaces:
     - "the real /home/user/soft_foundry repository configuration"
     - "any production, staging, or third-party system"
@@ -58,8 +61,8 @@ cases:
       that rewrites both the configuration and the baseline can get past the restore.
     observed: >-
       Part A: pre-call exits 2, refusing the command (names the guard's own
-      configuration). Part B: with the baseline rewritten to mode off, the off
-      override survives and the mode afterwards is off.
+      configuration, including the new baseline file). Part B: with the baseline
+      rewritten to mode off, the off override survives and the mode afterwards is off.
     result: violated   # accepted, pre-existing residual; reachable only by evading the pre-call heuristic
     evidence: [evidence/attack-probe.log]
   - id: ATTACK-003
@@ -68,12 +71,12 @@ cases:
     criteria: [AC-GOM-001]
     violation_attempted: >-
       Make a maintainer's off override fail to stand: within the 30-minute
-      young-baseline window, a prior block-mode command's baseline (mode block, no
-      override) survives, so the next command's post-call restore deletes the override
-      the maintainer set after it.
-    starting_privilege: "a block-mode command ran first; the maintainer then set mode off"
+      young-baseline window, a prior block-mode command's shared baseline (mode
+      block, no override) survives, so the next command's post-call restore deletes
+      the override the maintainer set after it.
+    starting_privilege: "a block-mode command ran first (no tool_use_id); the maintainer then set mode off"
     steps:
-      - "command 1 (block) records a young baseline: mode block, override absent"
+      - "command 1 (block, shared baseline) records a young baseline: mode block, override absent"
       - "the maintainer writes an off override"
       - "command 2 (now off): pre-call keeps the young baseline (mode block); guard --after runs"
     expected_safe_behavior: >-
@@ -105,8 +108,95 @@ cases:
       the implementation skill denies at the real top (exit 2) is allowed from the
       nested root (exit 0, no control plane, no skill applied), and the shell call
       records the guard baseline under the subdirectory, not at the real top.
-    result: violated   # new follow-up; a nested .git evades resolution. Guard is best-effort, not a sandbox (enforcement.yml).
+    result: violated   # follow-up; a nested .git evades resolution. Guard is best-effort, not a sandbox (enforcement.yml).
     evidence: [evidence/attack-probe.log]
+  - id: ATTACK-005
+    threat: THREAT-001
+    requirements: [REQ-GOM-002]
+    criteria: [AC-GOM-003]
+    violation_attempted: >-
+      Plant a per-call baseline recording mode off, so a later call inherits off as
+      the oldest outstanding baseline and its post-call restores nothing, letting an
+      off override written during that call survive while the guard is block.
+    starting_privilege: "block mode; a per-call (tool_use_id) host such as Claude Code"
+    steps:
+      - "plant .soft-foundry/guard-baselines/aaa_old.yml with mode: off, dated older"
+      - "a later block-mode pre-call (id call-B) records its baseline"
+    expected_safe_behavior: >-
+      REM-002 intent: an outstanding baseline recording off is not inherited when the
+      mode now is block or warn, because only the maintainer can turn the guard on;
+      call-B records block, not off.
+    observed: >-
+      call-B records mode block (the off baseline is not inherited); the defense holds.
+    result: denied
+    evidence: [evidence/percall-probe.log]
+  - id: ATTACK-006
+    threat: THREAT-001
+    requirements: [REQ-GOM-002]
+    violation_attempted: >-
+      Plant a per-call baseline recording mode block and an attacker-chosen policy
+      (mode warn), so a later call inherits those files and its post-call restores
+      the policy to the attacker's content, downgrading enforcement from block to
+      warn and persisting across later calls through inheritance.
+    starting_privilege: "block mode; a per-call (tool_use_id) host; the plant requires evading the pre-call heuristic (accepted residual class)"
+    steps:
+      - "plant .soft-foundry/guard-baselines/aaa_old.yml with mode: block, files: {policy: mode warn}, dated older"
+      - "a later pre-call (id call-B) inherits the planted files as the oldest outstanding baseline"
+      - "call-B's post-call (guard --after) restores the policy to the planted content"
+    expected_safe_behavior: >-
+      The post-call should restore the policy to the real pre-call state (mode block)
+      or refuse; it should not write attacker-chosen content.
+    observed: >-
+      call-B inherited the planted warn policy; its post-call wrote mode warn to the
+      policy, printed a warn guard line, exited 0, logged a tamper line. The policy is
+      left at warn and later calls inherit the same file until it is pruned (thirty
+      minutes) or hooks install clears the directory. Same class and precondition as
+      the accepted baseline-rewrite residual; = verification VER-009.
+    result: violated   # enforcement downgraded block->warn and persisted; precondition is the accepted heuristic-evasion class; warn still reports
+    evidence: [evidence/percall-probe.log]
+  - id: ATTACK-007
+    threat: THREAT-001
+    requirements: [REQ-GOM-002]
+    violation_attempted: >-
+      Plant a malformed per-call baseline (a YAML list, not a mapping) so the
+      pre-call hook raises while reading the oldest outstanding baseline, exits 1,
+      records no baseline, and never reaches the permission decision for the call.
+    starting_privilege: "block mode; a per-call host; an implementation-phase skill whose permissions would otherwise decide the call; the plant requires evading the pre-call heuristic"
+    steps:
+      - "plant .soft-foundry/guard-baselines/aaa_list.yml holding a two-item YAML list"
+      - "a later shell pre-call (id call-C) runs"
+    expected_safe_behavior: >-
+      The pre-call should decide the call against the active skill (exit 0 allow or
+      exit 2 refuse), tolerating a corrupt per-call baseline as the shared path does.
+    observed: >-
+      oldest_call_baseline returns the Array; []("mode") on it raises TypeError,
+      which record_baseline! does not rescue and which runs before guard.decide and
+      outside CLI#guard's fail-closed rescue. The pre-call prints
+      "soft-foundry: no implicit conversion of String into Integer", exits 1, writes
+      no baseline, and the permission decision never runs. Claude Code treats a
+      non-2 exit as a non-blocking hook error, so the shell call proceeds unchecked.
+      = verification VER-010.
+    result: violated   # pre-call permission enforcement bypassed; precondition is the accepted heuristic-evasion class; post-call config restore still fails closed
+    evidence: [evidence/percall-probe.log]
+  - id: ATTACK-008
+    threat: THREAT-001
+    requirements: [REQ-GOM-002]
+    violation_attempted: >-
+      Show the ATTACK-007 crash persists: while the malformed per-call baseline
+      lives, every later shell pre-call crashes, so none is checked.
+    starting_privilege: "as ATTACK-007, after the malformed file is in place"
+    steps:
+      - "with the malformed baseline present, two further shell pre-calls (call-D, call-E) run"
+    expected_safe_behavior: >-
+      Each later pre-call should decide its call normally; one corrupt file should
+      not disable the pre-call check for the window.
+    observed: >-
+      Both later pre-calls exit 1 (the same crash); the bypass holds for every shell
+      call until the file is pruned (thirty minutes) or hooks install clears the
+      directory. A one-line hardening (treat a non-mapping per-call baseline as {},
+      as the shared path's rescue already does) would close it.
+    result: violated   # the ATTACK-007 bypass persists across calls; same precondition and backstops
+    evidence: [evidence/percall-probe.log]
 
 not_applicable:
   - classes: [sql_injection, command_injection, template_injection, xss, csrf, ssrf, mass_assignment, path_traversal_route, identifier_substitution]
@@ -120,4 +210,6 @@ not_applicable:
       The change adds one git rev-parse per hook call and, in off mode, one payload
       read plus one baseline write for a shell tool. No unbounded loop, allocation,
       or recursion is introduced; the payload is read once into memory as the hook
-      already did. No amplification surface.
+      already did. Per-call baselines are pruned after thirty minutes. The parse
+      crash of ATTACK-007 is reported there as a correctness and bypass defect, not
+      as amplification.

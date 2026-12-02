@@ -1,17 +1,30 @@
-commit_sha: e6511e9c5f73e2d3d622fccbb4606ca701cadd9d
+commit_sha: e477c54cd29763b3311aef4bc707c5dec8570461
 note: >-
   Payloads are shown as plain ASCII. No hidden, zero-width, bidirectional, or
   control characters appear in any artifact; the only non-ASCII text is the
-  outcome marks (check and cross and bang) the guard prints.
+  outcome marks (check and cross and bang) the guard prints. Code under test
+  last changed at 65414a4 (GREEN REM-002) and is unchanged at this HEAD.
 artifacts:
   - path: evidence/attack-probe.rb
-    case: all
+    case: [ATTACK-001, ATTACK-002, ATTACK-003, ATTACK-004]
     description: >-
-      Adversarial harness. Builds ephemeral git repositories from a copy of .ai/
-      and a synthetic lib/app.rb and drives the real soft-foundry guard pre-call
-      and post-call hooks in-process via SoftFoundry::CLI. Cases ATTACK-001..004.
+      Adversarial harness for the shared-baseline path. Builds ephemeral git
+      repositories from a copy of .ai/ and a synthetic lib/app.rb and drives the
+      real soft-foundry guard pre-call and post-call hooks in-process via
+      SoftFoundry::CLI. Cases ATTACK-001..004.
     sha256: 4a46ac2ebec96111067549618374ca35ce23f7d064689eb9c995b216c8938925
   - path: evidence/attack-probe.log
-    case: all
-    description: Output of attack-probe.rb for the four cases.
+    case: [ATTACK-001, ATTACK-002, ATTACK-003, ATTACK-004]
+    description: Output of attack-probe.rb at HEAD e477c54 (byte-identical to the earlier run; the shared-baseline path is unchanged).
     sha256: f682b65b4dd8a60e3093ed3dff7049a18254d69046a9cae0725852cf9152162b
+  - path: evidence/percall-probe.rb
+    case: [ATTACK-005, ATTACK-006, ATTACK-007, ATTACK-008]
+    description: >-
+      Adversarial harness for the per-call baseline directory that remediation
+      (REM-001, REM-002) added. Same in-process driver and ephemeral fixtures;
+      plants, poisons and malforms per-call baseline files. Cases ATTACK-005..008.
+    sha256: 76916e1ff168a132129bc1cc364102f7b2d6a4f2540e42aece39b1a00e16d892
+  - path: evidence/percall-probe.log
+    case: [ATTACK-005, ATTACK-006, ATTACK-007, ATTACK-008]
+    description: Output of percall-probe.rb at HEAD e477c54.
+    sha256: fbe70dad0adbb670337ba12d4686ed9a0b2db56c529857f83c9c78bf91ff4a23

@@ -1,0 +1,25 @@
+
+=== ATTACK-005: the REM-002 defense: a planted off per-call baseline is not inherited while the guard is on ===
+  pre-call exit                  0
+  B recorded mode                "block"
+  RESULT                         DENIED (off not inherited; defense holds)
+
+=== ATTACK-006: a planted block per-call baseline makes a later call restore attacker policy (= VER-009) ===
+  B inherited policy=warn        true
+  post-call exit                 0
+  policy left at                 mode: warn
+  RESULT                         VIOLATED (later call restored attacker policy; persists via inheritance)
+  output excerpt                 ! warn guard: .ai/policies/enforcement.yml changed during the tool call and was restored to the state before i
+
+=== ATTACK-007: a malformed per-call baseline crashes the pre-call, skipping the permission decision (= VER-010) ===
+  pre-call exit                  1 (2=refuse, 0=allow, other=non-blocking error)
+  C baseline written             false
+  decision reached               false
+  RESULT                         VIOLATED (pre-call crashed; permission decision skipped for the call)
+  stderr excerpt                 soft-foundry: no implicit conversion of String into Integer
+
+=== ATTACK-008: does the crash persist across later calls while the file lives? ===
+  later pre-call exits           [1, 1]
+  RESULT                         VIOLATED (every later shell pre-call crashes while the file lives)
+
+=== per-call probe complete ===

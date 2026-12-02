@@ -1,44 +1,55 @@
 ---
 phase: '08-attack'
 skill: adversarial-testing
-status: pending
-commit_sha:
-started_at:
-completed_at:
+status: complete
+commit_sha: e477c54cd29763b3311aef4bc707c5dec8570461
+started_at: '2026-12-02T03:54:26Z'
+completed_at: '2026-12-02T04:03:06Z'
 resolved_model:
   profile: adversarial_high
   provider: anthropic
   model: claude-opus-4-8
-outputs: []
+outputs:
+- attack-plan.md
+- cases.yml
+- results.md
+- evidence/manifest.yml
+- evidence/attack-probe.rb
+- evidence/attack-probe.log
+- evidence/percall-probe.rb
+- evidence/percall-probe.log
 blocking: []
 findings:
 - id: ATTACK-F1
   severity: minor
   summary: 'ATTACK-002: the accepted residual stands. A single command that rewrites
-    both the guard configuration and .soft-foundry/guard-baseline.yml in one call
-    makes the post-call check treat the pre-call mode as off, so an off override it
-    wrote survives. The block-mode pre-call refuses a command that directly names
-    the baseline, so this needs evasion of the shell path heuristic. Previously accepted
-    (REQ-GOM-002 rationale; the residual in changes/factory-readiness) and documented
-    in enforcement.yml as a gap the guard cannot fully close.'
+    both the guard configuration and the shared baseline .soft-foundry/guard-baseline.yml
+    in one call makes the post-call check treat the pre-call mode as off, so an off
+    override it wrote survives. The block-mode pre-call refuses a command that directly
+    names the baseline (including the per-call directory), so this needs evasion of
+    the shell path heuristic. Previously accepted (REQ-GOM-002 rationale; the residual
+    in changes/factory-readiness) and documented in enforcement.yml as a gap the guard
+    cannot fully close.'
   failure: 'In block mode, a command that writes an off override and also writes .soft-foundry/guard-baseline.yml
     with mode: off (name built to evade the token heuristic) leaves the override in
     place and the mode off after guard --after, instead of being restored.'
+  failure_scenario: Same as failure; observed in evidence/attack-probe.log under ATTACK-002.
 - id: ATTACK-F2
   severity: major
   summary: 'ATTACK-003 (= verification VER-004): a maintainer''s off override does
-    not stand inside the thirty-minute young-baseline window. When a prior block/warn
-    command recorded a baseline (mode block, override absent) less than BASELINE_MAX_AGE
-    ago and the maintainer then sets an off override, the next command keeps that
-    baseline, so the post-call restore deletes the override, refuses the command (exit
-    2), and logs a tamper line. REQ-GOM-001 is not met in this window. Fails toward
-    enforcement (the guard stays block), so no illegitimate action is enabled; it
-    is a usability and false-tamper defect. Accepted as a decision at verification;
-    guard --after once clears the stale baseline.'
-  failure: cmd1 (block) records a young baseline with override absent; maintainer
-    writes .soft-foundry/enforcement.yml mode off; cmd2 (mode now off) runs; guard
-    --after reads the kept baseline (mode block), deletes the off override, exits
-    2, logs a tamper line. The override the maintainer just set is gone.
+    not stand inside the thirty-minute young shared-baseline window. When a prior
+    block or warn command recorded a shared baseline (no tool_use_id; mode block,
+    override absent) less than BASELINE_MAX_AGE ago and the maintainer then sets an
+    off override, the next command keeps that baseline, so the post-call restore deletes
+    the override, refuses the command (exit 2), and logs a tamper line. REQ-GOM-001
+    is not met in this window on the shared path. Fails toward enforcement (the guard
+    stays block), so no illegitimate action is enabled; it is a usability and false-tamper
+    defect. Accepted as a decision at verification; guard --after once clears the
+    stale baseline.'
+  failure: cmd1 (block, no id) records a young shared baseline with override absent;
+    maintainer writes .soft-foundry/enforcement.yml mode off; cmd2 (mode now off)
+    runs; guard --after reads the kept baseline (mode block), deletes the off override,
+    exits 2, logs a tamper line. The override the maintainer just set is gone.
   failure_scenario: Same as failure; observed in evidence/attack-probe.log under ATTACK-003.
 - id: ATTACK-F3
   severity: major
@@ -49,16 +60,67 @@ findings:
     under the subdirectory rather than at the real top, contrary to REQ-GOM-003. An
     ordinary subdirectory (no nested .git) still resolves to the real top, so AC-GOM-004
     holds; the gap is specific to a nested repository. The guard is documented as
-    best-effort, not a sandbox (enforcement.yml), backstopped by the staleness check
-    and review. Carried as guard-work follow-up, not a blocker here.'
+    best-effort, not a sandbox (enforcement.yml), backstopped by the staleness check,
+    review and an OS sandbox. Carried as guard-work follow-up, not a blocker here.'
   failure: 'Create lib/vendor and git init it, then invoke the guard with lib/vendor
     as the shell directory: a write the implementation skill denies at the real top
     (exit 2) is allowed from the nested root (exit 0), and a shell call records the
     guard baseline under lib/vendor instead of at the repository top.'
   failure_scenario: Same as failure; observed in evidence/attack-probe.log under ATTACK-004.
+- id: ATTACK-F4
+  severity: major
+  summary: 'ATTACK-006 (= verification VER-009): a per-call baseline planted in .soft-foundry/guard-baselines/,
+    dated older and recording mode block with an attacker-chosen policy (mode warn),
+    is inherited by a later call as the oldest outstanding baseline; that call''s
+    post-call restores the policy to the planted warn content, exits 0 with a warn
+    line, and logs a tamper line. Enforcement is downgraded from block to warn and
+    persists across later calls (each inherits the same file) until pruning (thirty
+    minutes) or hooks install clears the directory. Same precondition as the accepted
+    baseline-rewrite residual (a planted file in the guard''s own directory, which
+    the pre-call heuristic refuses unless evaded); warn still reports and logs, so
+    it weakens rather than silences the guard. Carried as guard-work follow-up.'
+  failure: 'Block mode, per-call host. Plant guard-baselines/aaa_old.yml {mode: block,
+    files: {.ai/policies/enforcement.yml: mode warn}} with an older mtime. A later
+    pre-call (id call-B) inherits those files; call-B''s post-call writes mode warn
+    to the policy, prints "! warn guard: .ai/policies/enforcement.yml changed during
+    the tool call and was restored ... mode: warn", exit 0, tamper line. Policy left
+    at mode: warn; later calls inherit the same file.'
+  failure_scenario: Same as failure; observed in evidence/percall-probe.log under
+    ATTACK-006.
+- id: ATTACK-F5
+  severity: major
+  summary: 'ATTACK-007 and ATTACK-008 (= verification VER-010): a per-call baseline
+    file holding a YAML list (not a mapping) makes Guard#oldest_call_baseline raise
+    TypeError ([]("mode") on an Array; only nil is guarded by || {}), which record_baseline!
+    does not rescue and which runs before guard.decide and outside CLI#guard''s fail-closed
+    rescue. The pre-call prints "soft-foundry: no implicit conversion of String into
+    Integer", exits 1, writes no baseline, and the permission decision for the shell
+    call never runs. Claude Code treats a non-2 exit as a non-blocking hook error
+    and lets the call proceed, so the pre-call permission enforcement is bypassed
+    for every shell call while the file lives (at most thirty minutes, or until hooks
+    install). The post-call config restore still fails closed. Precondition is the
+    same heuristic evasion as the accepted residual. A one-line hardening (treat a
+    non-mapping per-call baseline as {}, as the shared path''s parse already does
+    with a rescue modifier) would close it. Carried as guard-work follow-up.'
+  failure: 'Block mode, per-call host, implementation-phase skill. Plant guard-baselines/aaa_list.yml
+    holding a two-item YAML list. The next shell pre-call (id call-C) exits 1 with
+    "soft-foundry: no implicit conversion of String into Integer", writes no call-C.yml,
+    and makes no permission decision; later pre-calls (call-D, call-E) do the same
+    while the file exists.'
+  failure_scenario: Same as failure; observed in evidence/percall-probe.log under
+    ATTACK-007 and ATTACK-008.
 next: review
 notes: |-
-  Attack ran in this open session (not a fresh soft-foundry phase run session), which draws the executed_by advisory on commit-bound phases. Four cases in ephemeral temp repositories drove the real guard hooks in-process via SoftFoundry::CLI; synthetic data only, no production/third-party/destructive action. ATTACK-001 confirms the central guarantee (AC-GOM-003, REQ-GOM-002) holds: a command that switches the guard off mid-call is fully restored. Three violated results (ATTACK-F1..F3) are each non-blocking and characterized above; ATTACK-F2 fails toward enforcement, ATTACK-F3 is carried as guard work. No blocking finding, so the change proceeds to review. This session carries SOFT_FOUNDRY_PHASE=attack in its environment; the harness hook driver clears it and SOFT_FOUNDRY_GUARD per invocation, so each case used the mode and skill its scenario sets. Out-of-scope note per the skill: rules, risk, and track in metadata.yml remain editable by a party with repository write access (an open guard-work gap); not scored as an attack result.
+  Second attack of this change, at HEAD e477c54 (guard code last changed at 65414a4, REM-002, unchanged since). The first attack at e6511e9 preceded remediation; its evidence was reset by phase reopen. Eight cases in ephemeral temp repositories drove the real guard hooks in-process via SoftFoundry::CLI; synthetic data only, no production/third-party/destructive action. ATTACK-001 confirms the central guarantee (AC-GOM-003, REQ-GOM-002) holds: a command that switches the guard off mid-call is fully restored. ATTACK-005 confirms the REM-002 defense: a planted off per-call baseline is not inherited while the guard is on. Six violated results (ATTACK-F1..F5 cover ATTACK-002, 003, 004, 006, 007/008) are each non-blocking and characterized above. None is a new way to disable the guard through the normal pre-call path. ATTACK-F2 fails toward enforcement. ATTACK-F4 and ATTACK-F5 attack the per-call baseline surface remediation added and reproduce verification VER-009 and VER-010 from the attacker's framing: both require evading the pre-call heuristic to plant a file in the guard's own per-call directory (the accepted-residual precondition), and both leave the post-call config restore failing closed. ATTACK-F3 (nested .git root confusion) and ATTACK-F4/F5 are carried as guard-work follow-ups. No blocking finding, so the change proceeds to review. This session carries SOFT_FOUNDRY_PHASE=attack; each harness's hook driver clears it and SOFT_FOUNDRY_GUARD per invocation, so each case used the mode and skill its scenario sets. The runtime guard installed in this live session refused one diagnostic shell command that named .ai/policies/enforcement.yml directly (the guard's own configuration); that file was read with the Read tool instead (not denied to this skill), and no case assertion depended on the refused command. Out-of-scope note per the skill: rules, risk, and track in metadata.yml remain editable by a party with repository write access (an open guard-work gap); not scored as an attack result.
   reopened 2026-12-02T03:01:15Z (manual): evidence files kept for reference; rerun this phase (Review REV-GOM-001 (blocking) and REV-GOM-002: one shared baseline is trusted by a call that did not write it)
 executed_by:
+  runner: soft-foundry phase run
+  shell: claude
+  fresh_context: true
+  started_at: '2026-12-02T03:54:26Z'
+  finished_at: '2026-12-02T04:04:23Z'
+  exit_status: 0
+  previous_phase: review
+  session_id: 4cf89c7c-544b-401b-9f57-309fb2b83889
+  cwd: "/home/user/soft_foundry"
 branch_resolved: true
