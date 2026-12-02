@@ -1,0 +1,43 @@
+
+=== REV-PROBE-1: stale young off-mode baseline, then the maintainer turns the guard on (REQ-GOM-002) ===
+  mode before command 1            off
+  pre-call 1 exit (off)            0
+  baseline recorded mode           "off"
+  mode before command 2            block
+  pre-call 2 exit (block)          0
+  baseline mode after pre-call 2   "off"
+  post-call 2 exit                 0
+  post-call 2 output               (none)
+  override written by the command  stands
+  mode after                       off
+  tamper logged                    false
+  policy unchanged                 true
+  RESULT                           VIOLATED: a command switched the guard off and it stayed off (fails open)
+
+=== REV-PROBE-2: two overlapping shell calls in off mode (REQ-GOM-001) ===
+  mode before                      off
+  pre-call A / B exit              0 / 0
+  post-call A exit                 0
+  post-call A output               (none)
+  baseline after post-call A       consumed
+  post-call B exit                 2
+  post-call B output               ✗ fail guard: .soft-foundry/enforcement.yml changed during the tool call and was restored to the state before it; the pre-call baseline was missing, so the comm
+  override after                   removed
+  mode after                       block
+  tamper logged                    true
+  RESULT                           VIOLATED: the maintainer's off override was removed (fails closed)
+
+=== REV-PROBE-3: control: the same overlap in block mode, no override (REQ-GOM-006) ===
+  mode before                      block
+  post-call A / B exit             0 / 0
+  outputs                          (none)
+  tamper logged                    false
+  quiet and nothing restored       yes
+
+=== REV-PROBE-4: a legacy baseline without a mode key is restored against ===
+  post-call exit                   2
+  post-call output                 ✗ fail guard: .soft-foundry/enforcement.yml changed during the tool call and was restored to the state before it (tamper
+  override after                   removed
+  restored against the legacy baseline yes
+
+=== probe complete: 0 control failure(s) ===

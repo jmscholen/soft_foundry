@@ -1,29 +1,133 @@
-# Phase handoff. One per phase directory. The gate checker validates this file.
+---
 phase: 13-review
 skill: review
-status: pending            # pending | in_progress | complete | blocked
-commit_sha: null           # HEAD of the worktree when this phase's outputs were produced
-# Written by `soft-foundry phase seal` on a commit-bound phase: whether
-# metadata.git.branch resolved to a ref when the phase was sealed. False
-# means the checked-out HEAD, not a branch created later, is the measure
-# for "evidence current". Never written by the agent.
-# branch_resolved: true
-started_at: null
-completed_at: null
+status: complete
+commit_sha: b899124a6eea21859b854323ccdb134a0f8f8230
+started_at: '2026-12-02T02:46:05Z'
+completed_at: '2026-12-02T02:58:30Z'
 resolved_model:
   profile: reasoning_high
-  provider: null
-  model: null
-outputs: []                # files produced, relative to this phase directory
-blocking: []               # unresolved blocking conditions; must be empty when complete
-findings: []               # items for downstream phases: {id, severity, summary}; a review's
-                           # findings above minor also carry failure: (the concrete input
-                           # or state and the wrong result it leads to)
-next: judge
-notes: ""
-# Written by `soft-foundry phase run`, never by the agent: how this phase was
-# executed (runner, shell, fresh_context, started_at, finished_at, exit_status,
-# session_id, cwd).
-# A review or judgment phase completed without it is advised as having been
-# performed by whatever session was already open.
-executed_by: null
+  provider: anthropic
+  model: claude-fable-5-1
+outputs:
+- functional.md
+- architecture.md
+- security.md
+- accessibility.md
+- policy-conformance.md
+- infrastructure.md
+- operations.md
+- consolidated.md
+- evidence/manifest.yml
+- evidence/review-probe.rb
+- evidence/review-probe.log
+blocking: []
+findings:
+- id: REV-GOM-001
+  severity: blocking
+  summary: A young baseline recorded in off mode is kept by record_baseline! for thirty
+    minutes whatever mode is in effect now, and check_after! skips the restore whenever
+    the baseline it finds says off. After the maintainer turns the guard back on inside
+    that window (an interrupted off-mode command left the baseline; or any shell call
+    under Codex, whose install has no post-call hook), the next block-mode command
+    can write an off override that is never restored, with no output and no log line.
+    Fails open. Before this change the same stale baseline was restored against, so
+    the route is new. REQ-GOM-002 and must criterion AC-GOM-003 unmet in a reachable
+    state; the intake constraint "must not open a way for a command to turn the guard
+    off and keep it off" is not met. Reproduced in 13-review/evidence/review-probe.log
+    REV-PROBE-1. Two safe narrowings inside the current design are recorded in architecture.md
+    (rewrite a young off baseline when the mode now is block or warn, since a tamper
+    can only turn the guard off; or refuse a block-mode shell call while one exists
+    and name guard --after).
+  failure: 'Off override set (mode off). A Bash call''s pre-call records .soft-foundry/guard-baseline.yml
+    with mode: off; its post-call does not run. Within thirty minutes the maintainer
+    deletes the override (mode is now block) without running guard --after. The next
+    Bash call''s pre-call keeps the young baseline (mode still off); during the call
+    the command writes mode: "off" into .soft-foundry/enforcement.yml by a spelling
+    the token heuristic does not see; guard --after reads the stale mode: off, deletes
+    the baseline, restores nothing, exits 0 with no output and no tamper line. The
+    override stands and the mode is off for every later call (review-probe.log REV-PROBE-1:
+    post-call exit 0, override stands, mode after off, tamper logged false).'
+  paths:
+  - lib/soft_foundry/guard.rb
+- id: REV-GOM-002
+  severity: major
+  summary: 'Two shell calls whose hooks overlap in off mode: pre-call A records mode:
+    off, pre-call B keeps the young baseline, post-call A consumes it, post-call B
+    finds none and runs the missing-baseline fallback, which removes the maintainer''s
+    off override, logs a tamper line and refuses with a fail line. REQ-GOM-001 and
+    must criterion AC-GOM-001 unmet when calls overlap; fails toward enforcement.
+    The specification''s failure section says a baseline is missing only when the
+    pre-call did not run or it was deleted during the call; a sibling call''s check
+    also consumes it, as the comment in CLI#guard_after anticipates. Same root cause
+    as REV-GOM-001 and attack ATTACK-003 (one shared baseline, trusted by a call that
+    did not write it); graded major like ATTACK-003. Reproduced in review-probe.log
+    REV-PROBE-2.'
+  failure: 'Off override set; the host runs two independent shell tool calls concurrently;
+    hook order pre-A, pre-B, post-A, post-B. Post-B exits 2 with "fail guard: .soft-foundry/enforcement.yml
+    changed during the tool call and was restored to the state before it; the pre-call
+    baseline was missing, so the committed policy was used and the machine-local override
+    removed", the override is gone, the mode is block, and the guard log carries a
+    tamper line the maintainer did not cause (review-probe.log REV-PROBE-2).'
+  paths:
+  - lib/soft_foundry/guard.rb
+- id: REV-GOM-003
+  severity: minor
+  summary: No test covers the legacy baseline without a mode key (specification "Data
+    and consistency"; the FAQ says it is documented, not exercised), the young-baseline
+    interaction with a changed mode (VER-004, ATTACK-003), or the overlap of two shell
+    calls (REV-GOM-002). REV-PROBE-4 confirms the legacy rule behaves as specified
+    today. Add them with the remediation.
+- id: REV-GOM-004
+  severity: minor
+  summary: 'A lingering baseline has no detection path: doctor reports neither its
+    presence, age nor recorded mode, and the off branch of check_after! writes no
+    log line, so the fail-open route of REV-GOM-001 leaves no trace and the fail-closed
+    routes (ATTACK-003, REV-GOM-002) surface only as a false tamper line. Defensive
+    addition, minor: doctor and the hooks install summary could name a baseline younger
+    than thirty minutes with its recorded mode and the guard --after step. Follow-up
+    for the remediation or a later guard change (lib/soft_foundry/cli.rb, lib/soft_foundry/guard.rb).'
+- id: REV-GOM-005
+  severity: minor
+  summary: 'README.md "Runtime enforcement", docs/user/guard-hook.md "Turn the guard
+    off" and the FAQ name two conditions where a new off override does not take effect;
+    the overlap (REV-GOM-002) is a third and the stale off-mode baseline (REV-GOM-001)
+    is not described. The policy header sentence "a command that switches the guard
+    off is undone" (bd75f13) is false in the REV-GOM-001 state until remediated. Owed
+    with the remediation, by the phase that may write documentation and by the maintainer
+    for the header. Otherwise AC-GOM-006 (should) is met: every statement DOC-002
+    and DOC-003 asked review to confirm matches the code.'
+- id: REV-GOM-006
+  severity: minor
+  summary: '08-attack/results.md says the attack was performed in the open session
+    with an executed_by: null advisory, while the runner-written handoff carries executed_by
+    with fresh_context: true from soft-foundry phase run. The handoff is authoritative;
+    the sentence is the session''s assumption, not an alteration of the record. Judgment
+    should read the handoff.'
+next: remediate
+notes: 'Fresh session started by soft-foundry phase run review; resolved model anthropic
+  claude-fable-5-1, the same provider as implementation (claude-opus-5-5), which prefer_different_provider_from
+  advises. Code unchanged since the verification (085de48) and attack (e6511e9) commits
+  (git diff on lib, exe, test empty); every verification and attack evidence artifact
+  re-hashed and matching its manifest. The new test file was run on this tree (5 runs,
+  39 assertions, 0 failures). Independent probe evidence/review-probe.rb (four cases
+  in throwaway repositories, synthetic data) reproduced REV-GOM-001 and REV-GOM-002
+  and confirmed two controls (block-mode overlap quiet; legacy baseline restored against).
+  Code-quality phase not run (quality gate off), so design and clarity are carried
+  in architecture.md and functional.md. Guard limitation recorded: one Bash command
+  naming .ai/policies was refused by the pre-call hook, correctly; the rules and the
+  policy header were read with the Read tool instead. Blocking finding REV-GOM-001
+  sends the change to remediation under transitions.review.on_blocking_findings; ATTACK-F2,
+  ATTACK-F3 and the accepted residual ATTACK-F1 remain open as the attack phase recorded
+  them.'
+executed_by:
+  runner: soft-foundry phase run
+  shell: claude
+  fresh_context: true
+  started_at: '2026-12-02T02:46:05Z'
+  finished_at: '2026-12-02T02:59:08Z'
+  exit_status: 0
+  previous_phase: review
+  session_id: eb30602f-a327-4333-89ef-b9c09fdeae45
+  cwd: "/home/user/soft_foundry"
+branch_resolved: true

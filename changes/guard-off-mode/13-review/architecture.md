@@ -1,12 +1,29 @@
 # Architecture Review
 
 ## Scope reviewed
-TBD
+
+The two design decisions in `05-implementation/decisions.md` and the code that carries them at `b899124`: deciding off-ness from the mode recorded in the baseline before the call; recording the baseline in off mode too; resolving the top level in `CLI#guard` rather than in the installed hook command; keeping the thirty-minute young-baseline rule. Rules applied: `.ai/rules/architecture.md`, `.ai/rules/general.md`, `.ai/rules/ruby.md`, `.ai/rules/learned.md`.
+
+The code-quality phase did not run for this change (the quality gate is off in `.ai/repository.yml`; `06a-code-quality/` is pending), so this section and the functional review carry what review saw of design, fit to need, duplication and clarity.
+
+## What was read
+
+- `CLI#guard` re-roots on the top level and clears `@plane` and `@git`; the other memoized values in `CLI` (`index`, `snapshot`) are not used on the guard path. `Guard` is constructed after the re-root, so its `real_root` memo is right. Sound.
+- Decision 1 (mode recorded before the call) is the right shape: the record the post-call check trusts is out of the command's reach except by the accepted residual (rewriting the baseline in the same command, ATTACK-002). Decision 2 (record in off mode too) follows from it.
+- Decision 3 (resolve the top level in the CLI, not in the hook command) keeps existing installs working without a reinstall and leaves the hook entries, which are the guard's own configuration, unchanged. The cost is VER-002: the installed command's `[ -x exe/soft-foundry ]` test is still relative to the shell's directory, so a source checkout with no gem on PATH runs nothing from a subdirectory. Named in `decisions.md` and now in the documentation. Acceptable for a fix; a later change to the hook command is the real fix.
+- Decision 4 (keep the young-baseline rule) is where the design breaks. Its reason is right (overwriting on a mode difference would let an overlapping call record a tamper as normal), but keeping the old baseline means the "mode recorded before the call" can be the mode before an earlier call. The change added a trust decision to the baseline (off disables the restore) without adding a way to tell a baseline this call's pre-call wrote from one another call left behind. Age is the only signal, and thirty minutes is long. That one gap produces REV-GOM-001 (a stale off baseline disables the restore, fails open), REV-GOM-002 (a sibling consumed the baseline, the fallback removes the override, fails closed) and ATTACK-003 (a stale block baseline deletes a new off override, fails closed).
+- Clarity: the diff is small and idiomatic; `.compact` drops a nil mode so a legacy-shaped baseline is still written when no mode is given. `record_baseline!(mode: nil)` keeps a nil default although every caller now passes the mode; a required keyword would make the invariant "a baseline names the mode in effect" enforceable (`general.md`: make important invariants enforceable). Observation, not a finding.
+- The comment above `return guard_after(...)` in `CLI#guard` ("restores first and reads the mode afterwards, since the change it undoes may be to the mode itself") is now half true: the post-call check acts on the recorded mode first and reads the current mode only for the message. Stale comment; observation.
 
 ## Findings
+
 | ID | Severity | Location | Finding | Failure it prevents | Rule or requirement |
 | --- | --- | --- | --- | --- | --- |
-| REV-TBD | blocking / major / minor | TBD | TBD | TBD: the concrete input or state and the wrong result (required for blocking and major) | TBD |
+| REV-GOM-001 | blocking | `lib/soft_foundry/guard.rb` | The trust decision added to the baseline (recorded `off` disables the restore) is not bound to the call whose pre-call wrote it; a kept young baseline from an earlier off-mode call decides for a block-mode call. Details and reproduction in `functional.md` and `security.md`. | See `functional.md` REV-GOM-001 (`review-probe.log` REV-PROBE-1). | `.ai/rules/general.md` "make side effects and failure handling explicit", "a fallback must not convert a security failure into apparent success" (`errors.md`); REQ-GOM-002 |
+| REV-GOM-002 | major | `lib/soft_foundry/guard.rb` | One baseline file is shared by every in-flight shell call; the first post-call consumes it and the second runs the missing-baseline fallback, which in off mode removes the override the maintainer set. | See `functional.md` REV-GOM-002 (`review-probe.log` REV-PROBE-2). | REQ-GOM-001; `general.md` concurrency made explicit |
+
+Design note for remediation, not a requirement: two safe narrowings exist for REV-GOM-001 inside the current design. A young baseline whose recorded mode is `off` while the mode now in effect is `block` or `warn` can be rewritten by the pre-call (a tamper during an overlapping call can only turn the guard off, never on, so this direction cannot launder a tamper), or the block-mode pre-call can refuse a shell call while such a baseline exists and name `guard --after` as the step. Either closes the fail-open route and keeps REM-005's reason intact. REV-GOM-002 and ATTACK-003 are the same root cause seen from the other side and are not closed by either; closing them means a baseline per call (the host's hook payload identifies the call, if the runner chooses to use it) or accepting them, recorded, as the residual of a single shared baseline. That is remediation's design decision to make and record under `architecture.md`'s rule on consequential decisions.
 
 ## Conformance
-TBD or N/A with justification
+
+Conforms to the architecture rules on layering, ownership and recorded decisions: the guard remains the single owner of its own configuration's protection, the CLI the single place the root is resolved, and the decisions are written down with alternatives. Does not conform on the explicitness of failure handling for the shared baseline (REV-GOM-001, REV-GOM-002); the change goes to remediation on REV-GOM-001.

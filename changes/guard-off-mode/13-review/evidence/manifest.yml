@@ -1,0 +1,12 @@
+commit_sha: b899124a6eea21859b854323ccdb134a0f8f8230
+note: >-
+  Review evidence, independent of the verification and attack harnesses.
+  Payloads are plain ASCII; the only non-ASCII text is the outcome marks the
+  guard prints. No hidden, zero-width, bidirectional or control characters.
+artifacts:
+  - path: evidence/review-probe.rb
+    produced_by: "written by the review session: drives the real soft-foundry guard pre-call and post-call hooks in-process via SoftFoundry::CLI in throwaway git repositories (REV-PROBE-1..4)"
+    sha256: 704ca1b50c2d3510119b7b25e241aeaebce22a3f3f67bc7a9aa5d3c16442ea48
+  - path: evidence/review-probe.log
+    produced_by: "ruby -Ilib changes/guard-off-mode/13-review/evidence/review-probe.rb, from the repository root at b899124 (Ruby 3.3.6, Linux)"
+    sha256: 1c774ebda8e710ec419025a5b2b1bd4e56557b8b4b3a9a3d946de046bca5cef7
