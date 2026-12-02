@@ -1,0 +1,31 @@
+---
+change:
+  id: guard-off-mode
+  title: Guard post-call check respects off mode and the repository root
+git:
+  worktree: "/home/user/soft_foundry"
+  branch: change/guard-off-mode
+rules: 3
+type: fix
+risk: medium
+track: light
+status: in_progress
+current_phase: specify
+created_at: 2026-12-02 01:52:31.000000000 Z
+scope: []
+surfaces:
+  application: false
+  database: false
+  infrastructure: false
+  security: true
+  accessibility: true
+  observability: false
+  policy: false
+human_decisions: []
+vetted:
+reopenings: []
+phase_reopenings: []
+skipped_phases: []
+run_phases:
+- attack
+- document

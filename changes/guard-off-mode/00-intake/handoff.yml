@@ -1,0 +1,32 @@
+# Phase handoff. One per phase directory. The gate checker validates this file.
+phase: 00-intake
+skill: intake
+status: complete
+commit_sha: bd75f131c497785d35add0cdb11448d06f0f53e0
+# Written by `soft-foundry phase seal` on a commit-bound phase: whether
+# metadata.git.branch resolved to a ref when the phase was sealed. False
+# means the checked-out HEAD, not a branch created later, is the measure
+# for "evidence current". Never written by the agent.
+# branch_resolved: true
+started_at: '2026-12-02T01:52:31Z'
+completed_at: '2026-12-02T01:53:04Z'
+resolved_model:
+  profile: reasoning_high
+  provider: anthropic
+  model: claude-opus-5-5
+outputs:
+- request.md
+- assumptions.md
+- run_phases.yml
+blocking: []               # unresolved blocking conditions; must be empty when complete
+findings: []               # items for downstream phases: {id, severity, summary}; a review's
+                           # findings above minor also carry failure: (the concrete input
+                           # or state and the wrong result it leads to)
+next: specify
+notes: "Performed by the interactive session. run_phases.yml asks for attack and document by name and declares the security and accessibility surfaces; the guard refuses metadata.yml to intake, so the session made the person's step of copying them, on the owner's instruction. The policy header (GDH-3 of guard-docs-and-hooks) is the maintainer commit bd75f13, made before this record existed."
+# Written by `soft-foundry phase run`, never by the agent: how this phase was
+# executed (runner, shell, fresh_context, started_at, finished_at, exit_status,
+# session_id, cwd).
+# A review or judgment phase completed without it is advised as having been
+# performed by whatever session was already open.
+executed_by: null

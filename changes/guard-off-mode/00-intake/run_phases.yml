@@ -1,0 +1,7 @@
+# Phases optional on the light track that this change asks for by name.
+run_phases:
+- attack      # the change alters when the guard's corrective check acts (REQ-GOM-002)
+- document    # README and docs/user describe the behaviour (REQ-GOM-005)
+surfaces:
+  security: true        # the guard is a security control
+  accessibility: true   # CLI output lines and documents a person reads
