@@ -1513,7 +1513,7 @@ module SoftFoundry
         # Say nothing and decide nothing, but record the state before a
         # shell command with the mode, so the post-call check knows the
         # guard was off before the command rather than switched off by it.
-        guard.record_baseline!(mode: mode) if payload.is_a?(Hash) && Guard::SHELL_TOOLS.include?(payload["tool_name"].to_s)
+        guard.record_baseline!(mode: mode, call_id: payload["tool_use_id"]) if payload.is_a?(Hash) && Guard::SHELL_TOOLS.include?(payload["tool_name"].to_s)
         return 0
       end
       unless payload.is_a?(Hash) && payload["tool_name"]
@@ -1524,7 +1524,7 @@ module SoftFoundry
       input = payload["tool_input"].is_a?(Hash) ? payload["tool_input"] : {}
       # Only a shell call has a post-call check, so only a shell call
       # records the baseline that check restores to.
-      guard.record_baseline!(mode: mode) if Guard::SHELL_TOOLS.include?(tool)
+      guard.record_baseline!(mode: mode, call_id: payload["tool_use_id"]) if Guard::SHELL_TOOLS.include?(tool)
       decision = begin
         guard.decide(tool, input)
       rescue StandardError => e
@@ -1546,10 +1546,15 @@ module SoftFoundry
 
     # `guard --after`, the PostToolUse half: anything in the guard's own
     # configuration that changed during the tool call is restored and
-    # reported; nothing is read from the payload.
+    # reported. Only the call's id is read from the payload, to find the
+    # baseline that call's pre-call recorded.
     def guard_after(guard)
-      @input.read
-      result = guard.check_after!
+      payload = begin
+        JSON.parse(@input.read.to_s)
+      rescue JSON::ParserError
+        nil
+      end
+      result = guard.check_after!(call_id: payload.is_a?(Hash) ? payload["tool_use_id"] : nil)
       mode, = Guard.mode(@root)
       # Nothing to restore is quiet, baseline or not: an overlapping call's
       # check may have consumed the baseline already.

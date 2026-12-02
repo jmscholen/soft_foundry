@@ -183,9 +183,33 @@ module SoftFoundry
     # `mode` is the mode in effect before the call. The post-call check
     # acts on it, not on the mode afterwards: a maintainer's off stands,
     # and a command that turns the guard off during the call is undone.
-    def record_baseline!(mode: nil, now: Time.now)
-      path = File.join(@root, BASELINE)
-      return false if File.file?(path) && !File.symlink?(path) && now - File.mtime(path) < BASELINE_MAX_AGE
+    #
+    # A host that names each tool call (Claude Code's `tool_use_id`, the
+    # same in the pre-call and post-call payloads) gets a baseline per call
+    # under BASELINE_DIR: each post-call check reads only the baseline its
+    # own pre-call wrote, so overlapping calls and an interrupted call's
+    # leftover cannot stand in for one another. Without an id the shared
+    # BASELINE is used, with the thirty-minute rule below.
+    BASELINE_DIR = ".soft-foundry/guard-baselines"
+    CALL_ID = /\A[A-Za-z0-9_-]{1,128}\z/
+
+    def baseline_path(call_id)
+      id = call_id.to_s
+      id.match?(CALL_ID) ? File.join(@root, BASELINE_DIR, "#{id}.yml") : File.join(@root, BASELINE)
+    end
+
+    def record_baseline!(mode: nil, call_id: nil, now: Time.now)
+      path = baseline_path(call_id)
+      if path == File.join(@root, BASELINE) && File.file?(path) && !File.symlink?(path) && now - File.mtime(path) < BASELINE_MAX_AGE
+        # A young shared baseline is kept, so an overlapping call cannot
+        # record another's tamper as normal; unless it says off while the
+        # guard is now on: a command can only turn the guard off, so that
+        # change was the maintainer's, and keeping it would let the next
+        # command switch the guard off unrestored.
+        kept = (YAML.safe_load(SoftFoundry.read_text(path)) || {})["mode"] rescue nil
+        return false unless kept == "off" && mode != "off"
+      end
+      prune_call_baselines!(now: now)
       FileUtils.mkdir_p(File.dirname(path))
       File.delete(path) if File.symlink?(path)
       File.write(path, YAML.dump({ "version" => 1, "mode" => mode, "files" => own_contents }.compact))
@@ -194,8 +218,19 @@ module SoftFoundry
       false
     end
 
-    def check_after!(now: Time.now)
-      path = File.join(@root, BASELINE)
+    # A per-call baseline whose post-call never ran is removed once it is
+    # older than BASELINE_MAX_AGE.
+    def prune_call_baselines!(now: Time.now)
+      dir = File.join(@root, BASELINE_DIR)
+      return unless File.directory?(dir) && !File.symlink?(dir)
+      Dir.children(dir).each do |name|
+        file = File.join(dir, name)
+        File.delete(file) if File.symlink?(file) || (File.file?(file) && now - File.mtime(file) >= BASELINE_MAX_AGE)
+      end
+    end
+
+    def check_after!(call_id: nil, now: Time.now)
+      path = baseline_path(call_id)
       recorded = File.file?(path) ? (YAML.safe_load(SoftFoundry.read_text(path)) || {}) : {}
       # Off before the call: the guard acts on nothing, the restore included.
       if recorded["mode"] == "off"
