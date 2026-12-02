@@ -210,12 +210,34 @@ module SoftFoundry
         return false unless kept == "off" && mode != "off"
       end
       prune_call_baselines!(now: now)
+      files = own_contents
+      if path != File.join(@root, BASELINE) && (outstanding = oldest_call_baseline(except: path))
+        # Another call's baseline is outstanding, so that call may be
+        # mid-change: the state before it is the state before this call
+        # too. Its off is not inherited once the guard is on again (only
+        # the maintainer turns the guard on).
+        unless outstanding["mode"] == "off" && mode != "off"
+          files = outstanding["files"] if outstanding["files"].is_a?(Hash)
+          mode = outstanding["mode"]
+        end
+      end
       FileUtils.mkdir_p(File.dirname(path))
       File.delete(path) if File.symlink?(path)
-      File.write(path, YAML.dump({ "version" => 1, "mode" => mode, "files" => own_contents }.compact))
+      File.write(path, YAML.dump({ "version" => 1, "mode" => mode, "files" => files }.compact))
       true
     rescue SystemCallError
       false
+    end
+
+    # The oldest per-call baseline other than `except`, parsed, or nil.
+    def oldest_call_baseline(except:)
+      dir = File.join(@root, BASELINE_DIR)
+      return nil unless File.directory?(dir) && !File.symlink?(dir)
+      files = Dir.children(dir).map { |n| File.join(dir, n) }.reject { |f| f == except || File.symlink?(f) || !File.file?(f) }
+      oldest = files.min_by { |f| File.mtime(f) }
+      oldest && (YAML.safe_load(SoftFoundry.read_text(oldest)) || {})
+    rescue Psych::Exception, SystemCallError
+      nil
     end
 
     # A per-call baseline whose post-call never ran is removed once it is

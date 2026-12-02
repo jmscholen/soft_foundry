@@ -78,6 +78,12 @@ module SoftFoundry
       result = yield
       baseline = File.join(root, Guard::BASELINE)
       File.delete(baseline) if File.file?(baseline) || File.symlink?(baseline)
+      calls = File.join(root, Guard::BASELINE_DIR)
+      if File.symlink?(calls)
+        File.delete(calls)
+      elsif File.directory?(calls)
+        Dir.children(calls).each { |n| File.delete(File.join(calls, n)) }
+      end
       result
     end
 
